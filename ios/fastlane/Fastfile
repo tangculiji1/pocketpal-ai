@@ -48,7 +48,7 @@ platform :ios do
       clean: true,
       export_options: {
         provisioningProfiles: {
-          "ai.pocketpal" => "match AppStore ai.pocketpal"
+          "com.tangculiji.pocketpal" => "match AppStore com.tangculiji.pocketpal"
         },
         signingStyle: "manual"
       }
@@ -147,7 +147,7 @@ platform :ios do
       clean: true,
       export_options: {
         provisioningProfiles: {
-          "ai.pocketpal" => "match Development ai.pocketpal"
+          "com.tangculiji.pocketpal" => "match Development com.tangculiji.pocketpal"
         },
         signingStyle: "manual"
       }
