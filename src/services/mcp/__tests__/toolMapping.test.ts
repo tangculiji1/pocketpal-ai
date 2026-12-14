@@ -60,6 +60,9 @@ describe('MCP tool mapping', () => {
     const selected = defaultSelectedToolNames(mapMcpTools('github', tools));
     expect(selected).toHaveLength(MAX_MCP_TOOLS_PER_CONNECTOR);
     expect(selected.slice(0, 2)).toEqual(['get_file_contents', 'search_code']);
+    expect(
+      defaultSelectedToolNames(mapMcpTools('github', tools), {maxTools: 24}),
+    ).toHaveLength(24);
   });
 
   it('formats text, structured content and binary placeholders', () => {

@@ -412,6 +412,10 @@ class McpConnectorStore {
       // server version omits read-only/destructive annotations.
       excludeToolNames:
         connector.kind === 'cloudflare-api' ? ['execute'] : undefined,
+      // GitHub exposes far more read tools than the other presets. Cap its
+      // defaults so enabling every preset still leaves room under the total
+      // cap for Cloudflare, DeepWiki and Context7 tools.
+      maxTools: connector.kind === 'github' ? 24 : undefined,
     });
   }
 

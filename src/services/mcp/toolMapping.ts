@@ -162,8 +162,12 @@ export function toToolDefinition(
  */
 export function defaultSelectedToolNames(
   tools: MappedMcpTool[],
-  options: {excludeToolNames?: readonly string[]} = {},
+  options: {excludeToolNames?: readonly string[]; maxTools?: number} = {},
 ): string[] {
+  const maxTools = Math.min(
+    MAX_MCP_TOOLS_PER_CONNECTOR,
+    options.maxTools ?? MAX_MCP_TOOLS_PER_CONNECTOR,
+  );
   const excluded = new Set(options.excludeToolNames ?? []);
   tools = tools.filter(tool => !excluded.has(tool.name));
   const preferredRank = (tool: MappedMcpTool): number => {
@@ -176,14 +180,10 @@ export function defaultSelectedToolNames(
 
   const readOnly = byPreference.filter(tool => tool.readOnly === true);
   if (readOnly.length > 0) {
-    return readOnly
-      .slice(0, MAX_MCP_TOOLS_PER_CONNECTOR)
-      .map(tool => tool.name);
+    return readOnly.slice(0, maxTools).map(tool => tool.name);
   }
   const nonDestructive = byPreference.filter(tool => tool.destructive !== true);
-  return nonDestructive
-    .slice(0, Math.min(MAX_MCP_TOOLS_PER_CONNECTOR, 16))
-    .map(tool => tool.name);
+  return nonDestructive.slice(0, Math.min(maxTools, 16)).map(tool => tool.name);
 }
 
 function formatContentItem(item: McpContentItem): string {
