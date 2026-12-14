@@ -56,6 +56,12 @@ export interface TalentExecuteContext {
 export interface TalentEngine {
   readonly name: string;
   /**
+   * Origin for dynamically registered engines (for example `mcp:<id>` for
+   * connector tools). Built-in talents leave this unset; UI that lists
+   * Pal-selectable talents filters dynamic sources out.
+   */
+  readonly source?: string;
+  /**
    * Optional hint for the n_ctx this talent tends to need room for. Read only
    * by the pal-load hint and the heavy-talent banner sub-copy; never moves a
    * banner trigger threshold.

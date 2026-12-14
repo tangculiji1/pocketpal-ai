@@ -166,4 +166,24 @@ export const createStyles = (theme: Theme) =>
       justifyContent: 'flex-end',
       gap: 8,
     },
+    connectorSection: {
+      marginVertical: 8,
+    },
+    connectorButtonRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginVertical: 8,
+    },
+    connectorToolRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginVertical: 8,
+    },
+    connectorToolInfo: {
+      flex: 1,
+      marginRight: 16,
+    },
   });

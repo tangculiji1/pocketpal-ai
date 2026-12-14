@@ -98,11 +98,14 @@ export function collectSystemPromptFragments(
   registerDefaultTalents();
   const wanted = new Set(talentNames);
   const engineCtx: SystemPromptContext = {...ctx, activeTalents: wanted};
-  return talentRegistry
+  const fragments = talentRegistry
     .getAll()
     .filter(engine => wanted.has(engine.name))
     .map(engine => engine.systemPromptFragment?.(engineCtx))
     .filter((fragment): fragment is string => !!fragment && !!fragment.trim());
+  // Dynamic engines from one source (connector tools) share a fragment;
+  // emit it once instead of once per tool.
+  return [...new Set(fragments)];
 }
 
 /**

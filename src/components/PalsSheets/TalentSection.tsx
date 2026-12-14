@@ -18,7 +18,9 @@ export const TalentSection = observer(() => {
   const l10n = useContext(L10nContext);
 
   const availableTalents = useMemo(() => {
-    return talentRegistry.getAll();
+    // Connector (MCP) tools are enabled globally in Settings, not per Pal,
+    // and there can be dozens of them — keep them out of the Pal picker.
+    return talentRegistry.getAll().filter(engine => !engine.source);
   }, []);
 
   return (

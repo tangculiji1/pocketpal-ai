@@ -18,6 +18,11 @@ export class TalentRegistry {
     return this.engines.get(name);
   }
 
+  /** Remove one engine (dynamic connector tools come and go at runtime). */
+  unregister(name: string): void {
+    this.engines.delete(name);
+  }
+
   has(name: string): boolean {
     return this.engines.has(name);
   }

@@ -17,7 +17,9 @@ import {chatSessionRepository} from '../repositories/ChatSessionRepository';
 import {defaultCompletionParams} from '../utils/completionSettingsVersions';
 import {derivedText} from '../utils/chat';
 import {palStore} from './PalStore';
+import {mcpConnectorStore} from './McpConnectorStore';
 import {deriveToolSchemas} from '../services/talents';
+import type {ToolDefinition} from '../services/talents/types';
 import {AgentUiState, initialAgentUiState} from '../services/agent';
 
 /**
@@ -1540,6 +1542,25 @@ class ChatSessionStore {
       }
     }
 
+    // Connector (MCP) tools are user-level, not Pal-level: enabled
+    // connectors' selected tools ride along on every chat, with or without
+    // a Pal, for local and remote models alike.
+    const connectorTools = mcpConnectorStore.getAdvertisedToolDefinitions();
+    if (connectorTools.length > 0) {
+      const existing =
+        (resolvedSettings.tools as ToolDefinition[] | undefined) ?? [];
+      const existingNames = new Set(existing.map(tool => tool.function.name));
+      resolvedSettings = {
+        ...resolvedSettings,
+        tools: [
+          ...existing,
+          ...connectorTools.filter(
+            tool => !existingNames.has(tool.function.name),
+          ),
+        ],
+      };
+    }
+
     // No-session-only: apply user's explicit thinking override last so it
     // wins over pal's enable_thinking. Overlays the local enable_thinking flag
     // AND the reasoning carrier (so the remote wire path honors the on/off
@@ -1563,13 +1584,13 @@ class ChatSessionStore {
 
       if (session?.settingsSource === 'custom') {
         // User explicitly chose custom settings - use session settings.
-        // Preserve PACT-derived tools — custom settings control generation
-        // params (temperature, etc.) but pact.talents is the source of truth
-        // for tool availability.
-        const pactTools = resolvedSettings.tools;
+        // Preserve advertised tools (pact.talents + enabled connectors) —
+        // custom settings control generation params (temperature, etc.),
+        // not tool availability.
+        const advertisedTools = resolvedSettings.tools;
         resolvedSettings = session.completionSettings;
-        if (pactTools) {
-          resolvedSettings = {...resolvedSettings, tools: pactTools};
+        if (advertisedTools) {
+          resolvedSettings = {...resolvedSettings, tools: advertisedTools};
         }
       }
     }

@@ -70,6 +70,7 @@ import {
 import {mockSearchProviderStore} from '../__mocks__/stores/searchProviderStore';
 import {mockPurchaseStore} from '../__mocks__/stores/purchaseStore';
 import {mockLocalApiServerStore} from '../__mocks__/stores/localApiServerStore';
+import {mockMcpConnectorStore} from '../__mocks__/stores/mcpConnectorStore';
 
 jest.mock('@react-native-clipboard/clipboard', () => mockClipboard);
 
@@ -148,6 +149,7 @@ jest.mock('../src/store', () => {
     searchProviderStore: mockSearchProviderStore,
     purchaseStore: mockPurchaseStore,
     localApiServerStore: mockLocalApiServerStore,
+    mcpConnectorStore: mockMcpConnectorStore,
     isValidLocalApiPort,
     defaultCompletionSettings: mockDefaultCompletionSettings,
     NEW_SESSION_TITLE: 'New Session',

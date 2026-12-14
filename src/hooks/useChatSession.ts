@@ -832,7 +832,7 @@ export const useChatSession = (
     currentMessageInfo.current = messageInfo;
     opts.onTurnCreated?.(messageInfo.id);
 
-    // Allowed talent names for this Pal. The runner rejects any
+    // Pal talents plus advertised connector tools. The runner rejects any
     // tool call whose function.name isn't in this list.
     const palTalents = (pal?.pact?.talents ?? []).map(t => t.name);
 
@@ -890,7 +890,12 @@ export const useChatSession = (
       const events = runAgent({
         engine,
         initialParams: cleanCompletionParams as ApiCompletionParams,
-        allowedTalentNames: palTalents,
+        allowedTalentNames: [
+          ...new Set([
+            ...palTalents,
+            ...tools.map(tool => tool.function.name),
+          ]),
+        ],
         talentLookup: name => talentRegistry.get(name),
         triggerMarkers,
         messageId: messageInfo.id,
