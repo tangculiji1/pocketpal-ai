@@ -251,6 +251,12 @@ class McpConnectorStore {
       this.secretsLoaded.add(id);
     });
     this.invalidateClient(id);
+    if (this.getConnector(id)?.enabled) {
+      // Re-prove the connector without the cleared credential. This keeps
+      // optional-token connectors (Context7) working anonymously and turns
+      // required-token connectors to an explicit error instead of stale OK.
+      this.testConnector(id).catch(() => undefined);
+    }
     return true;
   }
 
@@ -396,13 +402,29 @@ class McpConnectorStore {
     return true;
   }
 
+  private defaultSelection(
+    connector: McpConnectorConfig,
+    tools: MappedMcpTool[],
+  ): string[] {
+    return defaultSelectedToolNames(tools, {
+      // Cloudflare's execute can perform arbitrary API writes within the
+      // token's permissions. Never select it by default, even if a future
+      // server version omits read-only/destructive annotations.
+      excludeToolNames:
+        connector.kind === 'cloudflare-api' ? ['execute'] : undefined,
+    });
+  }
+
   resetToolSelection(id: string): void {
     const connector = this.getConnector(id);
     if (!connector) {
       return;
     }
     runInAction(() => {
-      connector.selectedToolNames = defaultSelectedToolNames(connector.tools);
+      connector.selectedToolNames = this.defaultSelection(
+        connector,
+        connector.tools,
+      );
     });
     this.syncRegistry();
   }
@@ -453,7 +475,7 @@ class McpConnectorStore {
         connector.tools = mapped;
         connector.selectedToolNames = hadTools
           ? connector.selectedToolNames.filter(name => available.has(name))
-          : defaultSelectedToolNames(mapped);
+          : this.defaultSelection(connector, mapped);
         connector.lastConnectedAt = Date.now();
       });
       this.syncRegistry();

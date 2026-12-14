@@ -63,12 +63,14 @@ describe('McpConnectorStore', () => {
     return store;
   };
 
-  it('ships GitHub and Cloudflare presets and persists no secrets', async () => {
+  it('ships GitHub, Cloudflare, DeepWiki and Context7 presets and persists no secrets', async () => {
     const store = await newStore();
     expect(store.connectors.map(c => c.id)).toEqual([
       'preset-github',
       'preset-cloudflare-api',
       'preset-cloudflare-docs',
+      'preset-deepwiki',
+      'preset-context7',
     ]);
     expect(store.getConnector('preset-github')?.url).toBe(
       'https://api.githubcopilot.com/mcp/',
@@ -77,6 +79,14 @@ describe('McpConnectorStore', () => {
       'https://mcp.cloudflare.com/mcp',
     );
     expect(store.getConnector('preset-cloudflare-docs')?.authType).toBe('none');
+    expect(store.getConnector('preset-deepwiki')).toMatchObject({
+      url: 'https://mcp.deepwiki.com/mcp',
+      authType: 'none',
+    });
+    expect(store.getConnector('preset-context7')).toMatchObject({
+      url: 'https://mcp.context7.com/mcp',
+      authType: 'optional-bearer',
+    });
 
     const config = persistMock.mock.calls.at(-1)[1];
     expect(config.properties).toEqual(['connectors']);
@@ -126,6 +136,48 @@ describe('McpConnectorStore', () => {
       {state: 'error', message: 'Token required'},
     );
     expect(mockListTools).not.toHaveBeenCalled();
+  });
+
+  it('tests DeepWiki and Context7 without a token, and sends a Context7 key when set', async () => {
+    const store = await newStore();
+
+    await expect(store.testConnector('preset-deepwiki')).resolves.toEqual({
+      state: 'connected',
+      toolCount: 2,
+    });
+    expect(mockClientOptions.at(-1).headers.Authorization).toBeUndefined();
+
+    await expect(store.testConnector('preset-context7')).resolves.toEqual({
+      state: 'connected',
+      toolCount: 2,
+    });
+    expect(mockClientOptions.at(-1).headers.Authorization).toBeUndefined();
+
+    await store.setSecret('preset-context7', 'ctx7sk-test');
+    await store.testConnector('preset-context7');
+    expect(mockClientOptions.at(-1).headers.Authorization).toBe(
+      'Bearer ctx7sk-test',
+    );
+    expect(JSON.stringify(store.connectors)).not.toContain('ctx7sk-test');
+  });
+
+  it('never selects Cloudflare execute by default', async () => {
+    const store = await newStore();
+    mockListTools.mockResolvedValueOnce([
+      {
+        name: 'search',
+        inputSchema: {type: 'object', properties: {}},
+      },
+      {
+        name: 'execute',
+        inputSchema: {type: 'object', properties: {}},
+      },
+    ]);
+    await store.setSecret('preset-cloudflare-api', 'cf-token');
+    await store.testConnector('preset-cloudflare-api');
+    expect(
+      store.getConnector('preset-cloudflare-api')?.selectedToolNames,
+    ).toEqual(['search']);
   });
 
   it('adds, enables and removes a custom connector', async () => {

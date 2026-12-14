@@ -160,7 +160,12 @@ export function toToolDefinition(
  * servers (for example Cloudflare's execute) start unselected and can be
  * switched on explicitly.
  */
-export function defaultSelectedToolNames(tools: MappedMcpTool[]): string[] {
+export function defaultSelectedToolNames(
+  tools: MappedMcpTool[],
+  options: {excludeToolNames?: readonly string[]} = {},
+): string[] {
+  const excluded = new Set(options.excludeToolNames ?? []);
+  tools = tools.filter(tool => !excluded.has(tool.name));
   const preferredRank = (tool: MappedMcpTool): number => {
     const index = PREFERRED_TOOL_NAMES.indexOf(tool.name);
     return index === -1 ? PREFERRED_TOOL_NAMES.length : index;

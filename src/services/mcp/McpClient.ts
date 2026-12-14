@@ -280,6 +280,49 @@ export class McpClient {
     return fetchWithTimeout(url, init, {timeoutMs: this.timeoutMs, signal});
   }
 
+  /**
+   * Read a response body under the same timeout/abort umbrella as the fetch.
+   * fetchWithTimeout only bounds time-to-headers; without this, a server
+   * that stalls mid-body could hang a tool call indefinitely.
+   */
+  private async readBody(
+    response: Response,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
+    try {
+      return await Promise.race([
+        response.text(),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new McpClientError('Connection timed out')),
+            this.timeoutMs,
+          );
+          if (signal) {
+            onAbort = () => {
+              const error = new Error('Aborted');
+              error.name = 'AbortError';
+              reject(error);
+            };
+            if (signal.aborted) {
+              onAbort();
+            } else {
+              signal.addEventListener('abort', onAbort, {once: true});
+            }
+          }
+        }),
+      ]);
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      if (signal && onAbort) {
+        signal.removeEventListener('abort', onAbort);
+      }
+    }
+  }
+
   private async notify(
     method: string,
     params: Record<string, any>,
@@ -295,7 +338,7 @@ export class McpClient {
       signal,
     );
     this.captureSessionId(response);
-    const body = await response.text().catch(() => '');
+    const body = await this.readBody(response, signal);
     if (!response.ok) {
       throw new McpClientError(
         errorMessageFromBody(body) ?? `MCP server error (${response.status})`,
@@ -323,7 +366,7 @@ export class McpClient {
       signal,
     );
     this.captureSessionId(response);
-    const body = await response.text().catch(() => '');
+    const body = await this.readBody(response, signal);
 
     if (!response.ok) {
       // A 404 after initialization usually means the stateful session was

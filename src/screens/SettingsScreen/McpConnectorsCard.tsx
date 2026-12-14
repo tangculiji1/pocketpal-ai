@@ -37,6 +37,10 @@ function connectorDescription(connector: McpConnectorConfig, copy: Copy) {
       return copy.cloudflareApiDescription;
     case 'cloudflare-docs':
       return copy.cloudflareDocsDescription;
+    case 'deepwiki':
+      return copy.deepWikiDescription;
+    case 'context7':
+      return copy.context7Description;
     default:
       return copy.customDescription;
   }
@@ -59,6 +63,9 @@ const ConnectorRow: React.FC<{
 
   const isCustom = !isPresetConnector(connector);
   const needsSecret = connector.authType !== 'none';
+  const isBearer =
+    connector.authType === 'bearer' || connector.authType === 'optional-bearer';
+  const secretOptional = connector.authType === 'optional-bearer';
   const hasSecret = store.hasSecret(connector.id);
   const testing = status.state === 'testing';
 
@@ -187,27 +194,23 @@ const ConnectorRow: React.FC<{
       {needsSecret && (
         <>
           <Text variant="labelSmall" style={styles.textDescription}>
-            {connector.authType === 'bearer'
+            {isBearer
               ? hasSecret
                 ? copy.tokenSet
-                : copy.tokenNotSet
+                : secretOptional
+                  ? copy.tokenNotSetOptional
+                  : copy.tokenNotSet
               : hasSecret
                 ? copy.authorizationSet
                 : copy.authorizationNotSet}
           </Text>
           <TextInput
             testID={`mcp-connector-secret-${connector.id}`}
-            label={
-              connector.authType === 'bearer'
-                ? copy.token
-                : copy.authorizationHeader
-            }
+            label={isBearer ? copy.token : copy.authorizationHeader}
             value={secretDraft}
             onChangeText={setSecretDraft}
             placeholder={
-              connector.authType === 'bearer'
-                ? copy.tokenPlaceholder
-                : copy.authorizationPlaceholder
+              isBearer ? copy.tokenPlaceholder : copy.authorizationPlaceholder
             }
             secureTextEntry
             autoCapitalize="none"
