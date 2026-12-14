@@ -60,6 +60,7 @@ import {
   DevToolsScreen,
 } from './src/screens';
 import PalsScreen from './src/screens/PalsScreen';
+import {TavernScreen} from './src/screens/TavernScreen';
 import {OnboardingStack} from './src/screens/OnboardingScreens';
 
 // Check if app is in debug mode
@@ -171,6 +172,14 @@ const App = observer(() => {
                               headerRight: () => <PalHeaderRight />,
                               headerStyle: styles.headerWithoutDivider,
                               title: currentL10n.screenTitles.pals,
+                            }}
+                          />
+                          <Drawer.Screen
+                            name={ROUTES.TAVERN}
+                            component={gestureHandlerRootHOC(TavernScreen)}
+                            options={{
+                              headerStyle: styles.headerWithoutDivider,
+                              title: currentL10n.screenTitles.tavern,
                             }}
                           />
                           <Drawer.Screen

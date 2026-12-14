@@ -12,6 +12,7 @@ import {
   NEW_SESSION_TITLE,
   palStore,
   serverStore,
+  tavernStore,
   ttsStore,
   uiStore,
 } from '../store';
@@ -60,6 +61,10 @@ import {
 } from '../services/talents';
 import type {ToolDefinition} from '../services/talents/types';
 import {
+  buildTavernPostHistory,
+  buildTavernSystemPrompt,
+} from '../services/tavern/prompt';
+import {
   agentStateReducer,
   createTriggerMarkerCache,
   DEFAULT_MAX_TURNS,
@@ -84,6 +89,7 @@ const prepareCompletion = async ({
   l10n,
   currentMessages,
   spoken,
+  postHistoryInstructions,
 }: {
   imageUris: string[];
   message: MessageType.PartialText;
@@ -95,6 +101,7 @@ const prepareCompletion = async ({
   l10n: any;
   currentMessages: MessageType.Any[];
   spoken: boolean;
+  postHistoryInstructions?: string;
 }) => {
   const sessionCompletionSettings =
     await chatSessionStore.getCurrentCompletionSettings();
@@ -120,12 +127,28 @@ const prepareCompletion = async ({
     ];
   } else {
     userMessageContent = message.text;
+  }
 
-    if (hasImages && !isMultimodalEnabled) {
-      uiStore.setChatWarning(
-        createMultimodalWarning(l10n.chat.multimodalNotEnabled),
-      );
+  // Tavern post-history instructions ride at the end of the latest user
+  // turn: chat templates here allow only one leading system message, and
+  // this keeps the instruction after the history, where cards expect it.
+  // The stored/displayed user message is unchanged.
+  if (postHistoryInstructions) {
+    const suffix = `\n\n[Post-history instructions]\n${postHistoryInstructions}`;
+    if (Array.isArray(userMessageContent)) {
+      userMessageContent = [
+        ...userMessageContent,
+        {type: 'text', text: suffix},
+      ];
+    } else {
+      userMessageContent = `${userMessageContent}${suffix}`;
     }
+  }
+
+  if (hasImages && !isMultimodalEnabled) {
+    uiStore.setChatWarning(
+      createMultimodalWarning(l10n.chat.multimodalNotEnabled),
+    );
   }
 
   // Convert chat session messages to llama.rn format. Filtering
@@ -811,10 +834,51 @@ export const useChatSession = (
       ? palStore.pals.find(p => p.id === activeSession.activePalId)
       : null;
 
-    const systemMessages = resolveSystemMessages({
-      pal,
-      model: modelStore.activeModel,
-    });
+    // Tavern sessions build their system prompt from the bound character
+    // card each turn (world-book entries trigger on recent messages).
+    // This feeds the same messages array every engine consumes, so local,
+    // Chat Completions and Responses models all see the same prompt.
+    const tavernCharacter = tavernStore.characterForSession(
+      chatSessionStore.activeSessionId,
+    );
+    let postHistoryInstructions: string | undefined;
+    let systemMessages: Array<{role: 'system'; content: string}>;
+    if (tavernCharacter) {
+      const recentTexts = [
+        ...currentMessages.flatMap(msg => {
+          if (msg.type === 'text') {
+            return msg.text ? [msg.text] : [];
+          }
+          if (msg.type === 'assistant_turn') {
+            return (msg.steps ?? [])
+              .map(step => step.content ?? '')
+              .filter(text => text.length > 0);
+          }
+          return [];
+        }),
+        message.text,
+      ];
+      systemMessages = [
+        {
+          role: 'system' as const,
+          content: buildTavernSystemPrompt({
+            character: tavernCharacter,
+            persona: tavernStore.persona,
+            recentTexts,
+          }),
+        },
+      ];
+      postHistoryInstructions =
+        buildTavernPostHistory({
+          character: tavernCharacter,
+          persona: tavernStore.persona,
+        }) || undefined;
+    } else {
+      systemMessages = resolveSystemMessages({
+        pal,
+        model: modelStore.activeModel,
+      });
+    }
 
     const {cleanCompletionParams, messageInfo} = await prepareCompletion({
       imageUris: imageUris || [],
@@ -827,6 +891,7 @@ export const useChatSession = (
       l10n,
       currentMessages,
       spoken: !!opts.spoken,
+      postHistoryInstructions,
     });
 
     currentMessageInfo.current = messageInfo;

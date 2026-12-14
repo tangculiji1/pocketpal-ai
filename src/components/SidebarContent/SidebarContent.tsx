@@ -563,6 +563,13 @@ export const SidebarContent: React.FC<DrawerContentComponentProps> = observer(
               testID="drawer-item-pals"
             />
             <Drawer.Item
+              label={l10n.components.sidebarContent.menuItems.tavern}
+              icon={() => <StarIcon stroke={theme.colors.primary} />}
+              onPress={() => navigateTo(ROUTES.TAVERN)}
+              style={styles.menuDrawerItem}
+              testID="drawer-item-tavern"
+            />
+            <Drawer.Item
               label={l10n.components.sidebarContent.menuItems.models}
               icon={() => <ModelIcon stroke={theme.colors.primary} />}
               onPress={() => navigateTo(ROUTES.MODELS)}
