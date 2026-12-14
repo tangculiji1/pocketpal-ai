@@ -891,10 +891,7 @@ export const useChatSession = (
         engine,
         initialParams: cleanCompletionParams as ApiCompletionParams,
         allowedTalentNames: [
-          ...new Set([
-            ...palTalents,
-            ...tools.map(tool => tool.function.name),
-          ]),
+          ...new Set([...palTalents, ...tools.map(tool => tool.function.name)]),
         ],
         talentLookup: name => talentRegistry.get(name),
         triggerMarkers,
