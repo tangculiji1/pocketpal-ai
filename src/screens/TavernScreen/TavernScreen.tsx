@@ -22,6 +22,7 @@ import {useTheme} from '../../hooks';
 import {L10nContext} from '../../utils';
 import {ROUTES} from '../../utils/navigationConstants';
 import type {MessageType} from '../../utils/types';
+import {assistantId} from '../../utils/chat';
 import {
   chatSessionStore,
   defaultCompletionSettings,
@@ -118,7 +119,7 @@ export const TavernScreen = observer(({navigation}: any) => {
       ? [
           {
             author: {
-              id: 'assistant',
+              id: assistantId,
               firstName: character.name,
               imageUrl: avatarUri ?? undefined,
             },

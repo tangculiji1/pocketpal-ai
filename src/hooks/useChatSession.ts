@@ -844,8 +844,10 @@ export const useChatSession = (
     let postHistoryInstructions: string | undefined;
     let systemMessages: Array<{role: 'system'; content: string}>;
     if (tavernCharacter) {
+      // currentMessages is newest-first; world-book scanning wants
+      // chronological order so the scan window covers the latest turns.
       const recentTexts = [
-        ...currentMessages.flatMap(msg => {
+        ...[...currentMessages].reverse().flatMap(msg => {
           if (msg.type === 'text') {
             return msg.text ? [msg.text] : [];
           }
