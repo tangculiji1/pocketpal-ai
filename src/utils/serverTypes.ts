@@ -19,6 +19,30 @@ export type ServerTypeOption = (typeof SERVER_TYPE_OPTIONS)[number];
 export type ServerType = ServerTypeOption;
 
 /**
+ * Wire protocol a remote server is spoken to with. `'chat'` is the
+ * OpenAI-compatible Chat Completions API every profile above assumes;
+ * `'responses'` is the OpenAI Responses API, the only surface some
+ * relays (e.g. Codex-only gateways) expose. Orthogonal to ServerType:
+ * the type still selects sampler/reasoning shaping within a protocol.
+ */
+export const API_TYPE_OPTIONS = ['chat', 'responses'] as const;
+
+export type ApiType = (typeof API_TYPE_OPTIONS)[number];
+
+/** Absent or unrecognised stored values mean Chat Completions: every
+ * server configured before this field existed speaks it. */
+export function toApiType(raw: unknown): ApiType {
+  return raw === 'responses' ? 'responses' : 'chat';
+}
+
+/** Api-type options shaped for the ui Dropdown, mirroring the server-type
+ * options above (`api-type-dropdown` / `api-type-option-<value>`). */
+export const API_TYPE_DROPDOWN_OPTIONS = [
+  {value: 'chat', label: 'Chat Completions', testID: 'api-type-option-chat'},
+  {value: 'responses', label: 'Responses', testID: 'api-type-option-responses'},
+];
+
+/**
  * Persisted records are not type-checked on hydration, and detection may fail,
  * so a stored value can be a legacy empty string or any free string. An exact,
  * case-sensitive match keeps `'Llama.CPP'` out of the llama.cpp wire.

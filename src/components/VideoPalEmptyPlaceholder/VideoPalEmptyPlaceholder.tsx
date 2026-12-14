@@ -23,7 +23,7 @@ export const VideoPalEmptyPlaceholder = observer(
         <Image
           source={require('../../assets/pocketpal-dark-v2.png')}
           style={styles.logo}
-          resizeMode="contain"
+          resizeMode="cover"
         />
 
         <View style={styles.content}>

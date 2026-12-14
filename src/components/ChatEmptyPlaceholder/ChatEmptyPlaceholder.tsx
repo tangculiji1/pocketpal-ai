@@ -87,7 +87,7 @@ export const ChatEmptyPlaceholder = observer(
         <Image
           source={require('../../assets/pocketpal-dark-v2.png')}
           style={styles.logo}
-          resizeMode="contain"
+          resizeMode="cover"
         />
         <View>
           <Text style={styles.title}>{title}</Text>

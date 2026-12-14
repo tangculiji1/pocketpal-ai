@@ -13,7 +13,7 @@ import {
   ServerConfig,
 } from '../utils/types';
 import {ReasoningCapability} from '../utils/reasoningCapability';
-import {toServerType} from '../utils/serverTypes';
+import {toApiType, toServerType} from '../utils/serverTypes';
 import {deriveListCapsMap} from '../api/servers';
 import {profileFor} from '../api/servers';
 
@@ -131,6 +131,9 @@ class ServerStore {
       if (server.serverType !== undefined) {
         server.serverType = toServerType(server.serverType);
       }
+      if (server.apiType !== undefined) {
+        server.apiType = toApiType(server.apiType);
+      }
     }
     await this.fetchAllRemoteModels();
   }
@@ -150,6 +153,9 @@ class ServerStore {
     if (newServer.serverType !== undefined) {
       newServer.serverType = toServerType(newServer.serverType);
     }
+    if (newServer.apiType !== undefined) {
+      newServer.apiType = toApiType(newServer.apiType);
+    }
     this.servers.push(newServer);
     return id;
   }
@@ -166,10 +172,15 @@ class ServerStore {
     // against a router. Drop both and let the next probe / fetch repopulate.
     // Reasoning state survives: it carries user declarations, and it is not
     // server-reported.
-    const normalised =
-      updates.serverType !== undefined
-        ? {...updates, serverType: toServerType(updates.serverType)}
-        : updates;
+    const normalised = {
+      ...updates,
+      ...(updates.serverType !== undefined && {
+        serverType: toServerType(updates.serverType),
+      }),
+      ...(updates.apiType !== undefined && {
+        apiType: toApiType(updates.apiType),
+      }),
+    };
     // Both sides of the type comparison are normalised: a legacy row whose key
     // is absent already means 'unknown', so saving 'unknown' over it changes
     // nothing and must not discard what the server reported.

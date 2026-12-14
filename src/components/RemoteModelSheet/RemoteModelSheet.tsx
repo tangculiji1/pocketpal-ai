@@ -28,9 +28,12 @@ import {L10nContext} from '../../utils';
 import {isLocalHost} from '../../utils/network';
 import {parseTimeoutMs} from '../../utils/timeout';
 import {
+  API_TYPE_DROPDOWN_OPTIONS,
+  ApiType,
   SERVER_TYPE_DROPDOWN_OPTIONS,
   ServerType,
   seedServerType,
+  toApiType,
   toServerType,
 } from '../../utils/serverTypes';
 import {RemoteModelInfo, ServerConfig} from '../../utils/types';
@@ -62,6 +65,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
     const [apiKey, setApiKey] = useState('');
     const [timeoutSeconds, setTimeoutSeconds] = useState('');
     const [serverType, setServerType] = useState<ServerType>('unknown');
+    const [apiType, setApiType] = useState<ApiType>('chat');
     const [secureTextEntry, setSecureTextEntry] = useState(true);
 
     // Auto-probe
@@ -111,6 +115,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
         setTimeoutSeconds('');
         timeoutSecondsRef.current = '';
         setServerType('unknown');
+        setApiType('chat');
         setSecureTextEntry(true);
         setIsProbing(false);
         setProbeResult(null);
@@ -310,6 +315,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
             url: url.trim(),
             requestTimeoutMs: parseTimeoutMs(timeoutSeconds),
             serverType,
+            apiType,
           });
           if (apiKey.trim()) {
             await serverStore.setApiKey(serverId, apiKey.trim());
@@ -332,6 +338,7 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
       apiKey,
       timeoutSeconds,
       serverType,
+      apiType,
       onModelAdded,
       handleDismiss,
     ]);
@@ -661,6 +668,19 @@ export const RemoteModelSheet: React.FC<RemoteModelSheetProps> = observer(
                 />
                 <Text style={styles.apiKeyDescription}>
                   {l10n.settings.serverTypeHelp}
+                </Text>
+              </View>
+
+              <View style={styles.inputSpacing}>
+                <Text>{l10n.settings.apiType}</Text>
+                <Dropdown
+                  testID="api-type-dropdown"
+                  value={apiType}
+                  options={API_TYPE_DROPDOWN_OPTIONS}
+                  onChange={value => setApiType(toApiType(value))}
+                />
+                <Text style={styles.apiKeyDescription}>
+                  {l10n.settings.apiTypeHelp}
                 </Text>
               </View>
             </>

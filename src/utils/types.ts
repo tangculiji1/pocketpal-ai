@@ -11,7 +11,7 @@ import type {TokenRadius, TokenStroke, TokenTypography} from '../theme/tokens';
 import {SkillKey} from '.';
 import type {TalentResult} from '../services/talents/types';
 import type {ReasoningCapability} from './reasoningCapability';
-import type {ServerType} from './serverTypes';
+import type {ApiType, ServerType} from './serverTypes';
 import type {Samplers} from './samplerParams';
 
 /**
@@ -475,6 +475,9 @@ export interface ServerConfig {
   // detectServerType seeds it best-effort; user selection wins. undefined =
   // unknown, on rows written before the field existed.
   serverType?: ServerType;
+  // Wire protocol; undefined = 'chat' (rows written before the field
+  // existed, and the default for new servers).
+  apiType?: ApiType;
 }
 
 /**

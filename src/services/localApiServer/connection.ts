@@ -125,7 +125,7 @@ async function route(
       channel,
       403,
       invalidRequest(
-        'Web apps are off. Turn on "Allow web apps" in PocketPal, Local API server.',
+        'Web apps are off. Turn on "Allow web apps" in SeeAi, Local API server.',
         'web_apps_off',
       ),
     );

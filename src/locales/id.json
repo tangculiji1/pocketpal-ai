@@ -167,7 +167,7 @@
     "serverTypeHelp": "Terdeteksi otomatis; ubah jika keliru.",
     "internetSearch": {
       "title": "Pencarian Internet",
-      "description": "Izinkan Pal mencari di web dengan alat mereka sendiri. Bawa kunci API Anda sendiri — PocketPal tidak pernah menyimpan kunci Anda atau merutekan kueri Anda.",
+      "description": "Izinkan Pal mencari di web dengan alat mereka sendiri. Bawa kunci API Anda sendiri — SeeAi tidak pernah menyimpan kunci Anda atau merutekan kueri Anda.",
       "providerLabel": "Penyedia pencarian",
       "providerGated": "Segera hadir",
       "keyLabel": "Kunci API",
@@ -183,7 +183,7 @@
       "resultCountLabel": "Hasil per pencarian",
       "resultCountDescription": "Lebih sedikit hasil menyisakan lebih banyak ruang dalam konteks model.",
       "consentTitle": "Pencarian meninggalkan perangkat Anda",
-      "consentDescription": "Saat Pal mencari di web, kueri Anda dikirim ke penyedia yang dipilih melalui internet. Saat Pal membaca halaman, URL dan konten halaman dapat dikirim ke layanan pembaca default (r.jina.ai) jika penyedia yang dipilih tidak memiliki pembaca bawaan. Kunci dan kueri tidak pernah dikirim ke PocketPal.",
+      "consentDescription": "Saat Pal mencari di web, kueri Anda dikirim ke penyedia yang dipilih melalui internet. Saat Pal membaca halaman, URL dan konten halaman dapat dikirim ke layanan pembaca default (r.jina.ai) jika penyedia yang dipilih tidak memiliki pembaca bawaan. Kunci dan kueri tidak pernah dikirim ke SeeAi.",
       "consentAccept": "Saya mengerti",
       "consentRequired": "Terima pengungkapan di atas untuk mengatur kunci dan mengaktifkan pencarian.",
       "consentGivenTitle": "Pencarian web diaktifkan",
@@ -588,7 +588,7 @@
     "screenTitle": "Info Aplikasi",
     "description": "Aplikasi yang membawa model bahasa langsung ke ponsel Anda. Dibangun di atas llama.cpp dan llama.rn.",
     "supportProject": "Dukung Proyek Ini",
-    "supportProjectDescription": "Jika Anda menikmati menggunakan PocketPal AI, pertimbangkan untuk mendukung proyek ini dengan:",
+    "supportProjectDescription": "Jika Anda menikmati menggunakan SeeAi, pertimbangkan untuk mendukung proyek ini dengan:",
     "githubButton": "Beri Bintang di GitHub",
     "orBy": "atau dengan",
     "versionCopiedTitle": "Versi disalin",
@@ -596,17 +596,17 @@
     "privacyPolicy": "Kebijakan Privasi",
     "termsOfService": "Ketentuan Layanan",
     "tour": "Tur",
-    "tourDescription": "Putar ulang layar selamat datang untuk melihat apa yang ditawarkan PocketPal AI.",
+    "tourDescription": "Putar ulang layar selamat datang untuk melihat apa yang ditawarkan SeeAi.",
     "showIntroButton": "Tampilkan intro lagi",
     "openSourceNotices": "Pemberitahuan open source",
     "phononNoticesCredit": "Model dan suara Phonon oleh Gradium, dilisensikan di bawah Apache-2.0. Dibangun di atas Pocket TTS dan codec Mimi dari Kyutai."
   },
   "feedback": {
     "title": "Kirim Masukan",
-    "description": "Suara Anda penting! Ceritakan bagaimana PocketPal AI membantu Anda dan apa yang bisa kami lakukan agar lebih bermanfaat.",
+    "description": "Suara Anda penting! Ceritakan bagaimana SeeAi membantu Anda dan apa yang bisa kami lakukan agar lebih bermanfaat.",
     "shareThoughtsButton": "Bagikan pikiran Anda",
     "useCase": {
-      "label": "Untuk apa Anda menggunakan PocketPal AI?",
+      "label": "Untuk apa Anda menggunakan SeeAi?",
       "placeholder": "misalnya, merangkum, bermain peran, dll."
     },
     "featureRequests": {
@@ -618,7 +618,7 @@
       "placeholder": "Bagikan pikiran lain yang Anda miliki."
     },
     "usageFrequency": {
-      "label": "Seberapa sering Anda menggunakan PocketPal AI? (Opsional)",
+      "label": "Seberapa sering Anda menggunakan SeeAi? (Opsional)",
       "options": {
         "daily": "Setiap hari",
         "weekly": "Mingguan",
@@ -668,7 +668,7 @@
     },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "Tidak Ada Model Tersedia",
-      "noModelsDescription": "Unduh model untuk mulai mengobrol dengan PocketPal",
+      "noModelsDescription": "Unduh model untuk mulai mengobrol dengan SeeAi",
       "noModelsButton": "Unduh Model",
       "activateModelTitle": "Aktifkan Model untuk Memulai",
       "activateModelDescription": "Pilih model dan unduh. Setelah diunduh, ketuk Muat di sebelah model dan mulai mengobrol.",
@@ -721,7 +721,7 @@
     },
     "modelErrorReportSheet": {
       "title": "Laporkan Masalah Pemuatan Model",
-      "privacyNote": "Bantu kami meningkatkan PocketPal dengan membagikan detail tentang kesalahan ini. Tinjau di bawah ini apa yang akan dibagikan – Anda dapat membatalkan item apa pun yang tidak ingin disertakan.",
+      "privacyNote": "Bantu kami meningkatkan SeeAi dengan membagikan detail tentang kesalahan ini. Tinjau di bawah ini apa yang akan dibagikan – Anda dapat membatalkan item apa pun yang tidak ingin disertakan.",
       "errorMessage": "Pesan kesalahan",
       "modelInfo": "Informasi Model",
       "modelName": "Nama",
@@ -739,7 +739,7 @@
       "submit": "Kirim Laporan",
       "success": {
         "title": "Laporan Dikirim",
-        "message": "Terima kasih telah membantu kami meningkatkan PocketPal. Laporan Anda akan membantu kami memperbaiki masalah ini."
+        "message": "Terima kasih telah membantu kami meningkatkan SeeAi. Laporan Anda akan membantu kami memperbaiki masalah ini."
       },
       "error": {
         "title": "Gagal Mengirim Laporan",
@@ -1286,7 +1286,7 @@
   },
   "camera": {
     "permissionTitle": "Izin Kamera Diperlukan",
-    "permissionMessage": "PocketPal memerlukan akses kamera untuk menganalisis gambar",
+    "permissionMessage": "SeeAi memerlukan akses kamera untuk menganalisis gambar",
     "requestingPermission": "Meminta izin kamera...",
     "noDevice": "Tidak ditemukan perangkat kamera",
     "errorTitle": "Kesalahan Kamera",
@@ -1300,7 +1300,7 @@
   },
   "video": {
     "permissionTitle": "Izin Kamera Diperlukan",
-    "permissionMessage": "PocketPal memerlukan akses kamera untuk analisis video",
+    "permissionMessage": "SeeAi memerlukan akses kamera untuk analisis video",
     "requestingPermission": "Meminta izin kamera...",
     "noDevice": "Tidak ditemukan perangkat kamera",
     "errorTitle": "Kesalahan Kamera",
@@ -1651,7 +1651,7 @@
     "systemIosSettingsHint": "Tambahkan suara di Pengaturan > Aksesibilitas > Konten Terucap > Suara.",
     "systemLanguageSheetTitle": "Bahasa suara",
     "systemLanguageSearchPlaceholder": "Cari bahasa",
-    "speakingNotificationTitle": "PocketPal sedang berbicara",
+    "speakingNotificationTitle": "SeeAi sedang berbicara",
     "speakingNotificationStop": "Hentikan",
     "speakingNotificationChannel": "Ucapan",
     "systemIosReadAndSpeakHint": "Tambahkan suara di Pengaturan > Aksesibilitas > Baca & Ucapkan > Suara."
@@ -1669,14 +1669,14 @@
     "skip": "Lewati",
     "skipForNow": "Lewati untuk sekarang",
     "splash": {
-      "brand": "PocketPal"
+      "brand": "SeeAi"
     },
     "screen1": {
       "title": "Temui para pal Anda.",
       "titleAccent": "pal.",
       "body": "Teman-teman kecil pintar yang tinggal di dalam ponsel Anda.\nMari kita siapkan - akan memakan waktu sebentar.",
       "cta": "Ajak Berkeliling",
-      "eyebrow": "Selamat Datang di PocketPal"
+      "eyebrow": "Selamat Datang di SeeAi"
     },
     "screen2": {
       "title": "Kapan Saja,\nDi Mana Saja.",
@@ -1809,11 +1809,11 @@
     "memoryAlertTryAnyway": "Tetap coba"
   },
   "plus": {
-    "eyebrow": "PocketPal Plus",
+    "eyebrow": "SeeAi Plus",
     "headline": "Bawa AI lokal lebih jauh.",
-    "subline": "Plus menjaga PocketPal tetap gratis dan open source. Fitur tambahannya adalah ucapan terima kasih kami.",
-    "unsupportedSubline": "Fitur Plus belum bisa jalan di ponsel ini. Anda tetap bisa mendukung PocketPal.",
-    "thanksHeadline": "Terima kasih sudah ikut menjaga PocketPal tetap berjalan.",
+    "subline": "Plus menjaga SeeAi tetap gratis dan open source. Fitur tambahannya adalah ucapan terima kasih kami.",
+    "unsupportedSubline": "Fitur Plus belum bisa jalan di ponsel ini. Anda tetap bisa mendukung SeeAi.",
+    "thanksHeadline": "Terima kasih sudah ikut menjaga SeeAi tetap berjalan.",
     "thanksSubline": "Plus sudah terbuka di perangkat ini.",
     "features": {
       "handsFreeVoice": "Suara bebas genggam",
@@ -1844,7 +1844,7 @@
     "noPurchaseFound": "Tidak ada pembelian Plus yang ditemukan.",
     "restoreFailed": "Toko tidak dapat dijangkau. Coba lagi.",
     "sidebar": {
-      "title": "PocketPal Plus",
+      "title": "SeeAi Plus",
       "unlocked": "Terbuka",
       "subtitleOne": "{{first}}",
       "subtitleTwo": "{{first}}, {{second}}",
@@ -1906,7 +1906,7 @@
     "continueAnywayCta": "Tetap lanjutkan",
     "chooseSmallerModelCta": "Pilih model lebih kecil",
     "startLabel": "Mulai mode suara",
-    "startLockedLabel": "Suara bebas genggam, PocketPal Plus",
+    "startLockedLabel": "Suara bebas genggam, SeeAi Plus",
     "startLockedHint": "Membuka pratinjau singkat. Mengetik dan dikte tetap gratis.",
     "teaserTitle": "Percakapan suara adalah fitur Plus",
     "teaserBody": "Bicara bebas genggam. Jawabannya dibacakan dengan lantang.",

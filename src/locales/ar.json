@@ -129,7 +129,7 @@
     "importError": "تعذّر استيراد جلسات المحادثات. يُرجى التحقق من تنسيق الملف.",
     "internetSearch": {
       "title": "البحث على الإنترنت",
-      "description": "اسمح لـ Pals بالبحث على الإنترنت باستخدام أدواتها الخاصة. استخدم مفتاح API الخاص بك — لا يحتفظ PocketPal بمفاتيحك ولا يمرّر استعلاماتك عبر خوادمه.",
+      "description": "اسمح لـ Pals بالبحث على الإنترنت باستخدام أدواتها الخاصة. استخدم مفتاح API الخاص بك — لا يحتفظ SeeAi بمفاتيحك ولا يمرّر استعلاماتك عبر خوادمه.",
       "providerLabel": "موفّر البحث",
       "providerGated": "قريبًا",
       "keyLabel": "مفتاح API",
@@ -145,7 +145,7 @@
       "resultCountLabel": "عدد النتائج لكل بحث",
       "resultCountDescription": "تقليل عدد النتائج يوفّر مساحة أكبر في سياق النموذج.",
       "consentTitle": "تغادر عمليات البحث جهازك",
-      "consentDescription": "عندما يبحث أحد Pals على الإنترنت، يُرسل استعلام البحث إلى الموفّر المحدد عبر الإنترنت. وعند قراءة صفحة، قد يُرسل عنوان URL ومحتوى الصفحة إلى خدمة القراءة الافتراضية (r.jina.ai) إذا لم يكن لدى الموفّر المحدد قارئ خاص به. لا تُرسل مفاتيح API أو استعلامات البحث إلى PocketPal.",
+      "consentDescription": "عندما يبحث أحد Pals على الإنترنت، يُرسل استعلام البحث إلى الموفّر المحدد عبر الإنترنت. وعند قراءة صفحة، قد يُرسل عنوان URL ومحتوى الصفحة إلى خدمة القراءة الافتراضية (r.jina.ai) إذا لم يكن لدى الموفّر المحدد قارئ خاص به. لا تُرسل مفاتيح API أو استعلامات البحث إلى SeeAi.",
       "consentAccept": "أفهم ذلك",
       "consentRequired": "وافق على الإفصاح أعلاه لتعيين مفتاح الـ API و تفعيل البحث.",
       "consentGivenTitle": "تم تفعيل البحث على الإنترنت",
@@ -588,13 +588,13 @@
     "screenTitle": "معلومات التطبيق",
     "description": "تطبيق يتيح لك تشغيل نماذج اللغة مباشرة على هاتفك. يعتمد على llama.cpp وllama.rn.",
     "supportProject": "دعم المشروع",
-    "supportProjectDescription": "إذا أعجبك استخدام PocketPal AI، يُرجى دعم المشروع من خلال:",
+    "supportProjectDescription": "إذا أعجبك استخدام SeeAi، يُرجى دعم المشروع من خلال:",
     "githubButton": "وضع نجمة على GitHub",
     "orBy": "أو من خلال",
     "versionCopiedTitle": "تم نسخ الإصدار",
     "versionCopiedDescription": "تم نسخ معلومات الإصدار إلى الحافظة",
     "tour": "جولة",
-    "tourDescription": "إعادة عرض شاشات الترحيب للتعرّف على ما يقدمه PocketPal AI.",
+    "tourDescription": "إعادة عرض شاشات الترحيب للتعرّف على ما يقدمه SeeAi.",
     "showIntroButton": "عرض المقدمة مرة أخرى",
     "privacyPolicy": "سياسة الخصوصية",
     "termsOfService": "شروط الخدمة",
@@ -603,10 +603,10 @@
   },
   "feedback": {
     "title": "إرسال ملاحظات",
-    "description": "رأيك يهمنا! أخبرنا كيف يساعدك PocketPal AI وما الذي يمكننا تحسينه ليصبح أكثر فائدة لك.",
+    "description": "رأيك يهمنا! أخبرنا كيف يساعدك SeeAi وما الذي يمكننا تحسينه ليصبح أكثر فائدة لك.",
     "shareThoughtsButton": "مشاركة أفكارك",
     "useCase": {
-      "label": "فيما تستخدم PocketPal AI؟",
+      "label": "فيما تستخدم SeeAi؟",
       "placeholder": "مثل التلخيص، وتمثيل الأدوار، وغيرها."
     },
     "featureRequests": {
@@ -618,7 +618,7 @@
       "placeholder": "شاركنا أي أفكار أخرى لديك."
     },
     "usageFrequency": {
-      "label": "كم مرة تستخدم PocketPal AI؟ (اختياري)",
+      "label": "كم مرة تستخدم SeeAi؟ (اختياري)",
       "options": {
         "daily": "يومياً",
         "weekly": "أسبوعياً",
@@ -689,7 +689,7 @@
     },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "لا توجد نماذج متاحة",
-      "noModelsDescription": "نزّل نموذجًا لبدء الدردشة مع PocketPal",
+      "noModelsDescription": "نزّل نموذجًا لبدء الدردشة مع SeeAi",
       "noModelsButton": "تنزيل النموذج",
       "activateModelTitle": "فعّل النموذج للبدء",
       "activateModelDescription": "اختر النموذج ونزّله. بعد التنزيل، اضغط على \"تحميل\" بجانب النموذج وابدأ الدردشة.",
@@ -742,7 +742,7 @@
     },
     "modelErrorReportSheet": {
       "title": "الإبلاغ عن مشكلة في تحميل النموذج",
-      "privacyNote": "ساعدنا في تحسين PocketPal من خلال مشاركة تفاصيل حول هذا الخطأ. راجع أدناه ما سيتم مشاركته - يمكنك إلغاء تحديد أي عناصر لا تفضّل تضمينها.",
+      "privacyNote": "ساعدنا في تحسين SeeAi من خلال مشاركة تفاصيل حول هذا الخطأ. راجع أدناه ما سيتم مشاركته - يمكنك إلغاء تحديد أي عناصر لا تفضّل تضمينها.",
       "errorMessage": "رسالة الخطأ",
       "modelInfo": "‎معلومات النموذج",
       "modelName": "الاسم",
@@ -760,7 +760,7 @@
       "submit": "إرسال الإبلاغ",
       "success": {
         "title": "تم إرسال الإبلاغ",
-        "message": "شكرًا لمساعدتك في تحسين PocketPal. سيساعدنا إبلاغك في إصلاح هذه المشكلة."
+        "message": "شكرًا لمساعدتك في تحسين SeeAi. سيساعدنا إبلاغك في إصلاح هذه المشكلة."
       },
       "error": {
         "title": "فشل الإبلاغ",
@@ -1286,7 +1286,7 @@
   },
   "camera": {
     "permissionTitle": "إذن الكاميرا مطلوب",
-    "permissionMessage": "يحتاج PocketPal إلى الوصول إلى الكاميرا لتحليل الصور",
+    "permissionMessage": "يحتاج SeeAi إلى الوصول إلى الكاميرا لتحليل الصور",
     "requestingPermission": "جارٍ طلب إذن الكاميرا...",
     "noDevice": "لم يتم العثور على كاميرا",
     "errorTitle": "خطأ في الكاميرا",
@@ -1300,7 +1300,7 @@
   },
   "video": {
     "permissionTitle": "إذن الكاميرا مطلوب",
-    "permissionMessage": "يحتاج PocketPal إلى الوصول إلى الكاميرا لتحليل الفيديو",
+    "permissionMessage": "يحتاج SeeAi إلى الوصول إلى الكاميرا لتحليل الفيديو",
     "requestingPermission": "جارٍ طلب إذن الكاميرا...",
     "noDevice": "لم يتم العثور على كاميرا",
     "errorTitle": "خطأ في الكاميرا",
@@ -1659,7 +1659,7 @@
     "systemIosSettingsHint": "أضف أصواتًا من الإعدادات > تسهيلات الاستخدام > المحتوى المنطوق > الأصوات.",
     "systemLanguageSheetTitle": "لغة الصوت",
     "systemLanguageSearchPlaceholder": "البحث في اللغات",
-    "speakingNotificationTitle": "PocketPal يتحدّث",
+    "speakingNotificationTitle": "SeeAi يتحدّث",
     "speakingNotificationStop": "إيقاف",
     "speakingNotificationChannel": "الكلام",
     "systemIosReadAndSpeakHint": "أضف أصواتًا من الإعدادات > تسهيلات الاستخدام > القراءة والنطق > الأصوات."
@@ -1669,14 +1669,14 @@
     "skip": "تخطى",
     "skipForNow": "تخطٍى الآن",
     "splash": {
-      "brand": "PocketPal"
+      "brand": "SeeAi"
     },
     "screen1": {
       "title": "تعرّف على رفاقك.",
       "titleAccent": "الرفاق.",
       "body": "أصدقاء أذكياء صغار يعيشون داخل هاتفك.\nلنُجهّزك — سيستغرق الأمر دقيقة.",
       "cta": "أرِني الجولة",
-      "eyebrow": "مرحبًا بك في PocketPal"
+      "eyebrow": "مرحبًا بك في SeeAi"
     },
     "screen2": {
       "title": "في أي وقت،\nوفي أي مكان.",
@@ -1809,11 +1809,11 @@
     "memoryAlertTryAnyway": "حاول على أي حال"
   },
   "plus": {
-    "eyebrow": "PocketPal Plus",
+    "eyebrow": "SeeAi Plus",
     "headline": "اذهب بالذكاء الاصطناعي المحلي إلى مدى أبعد.",
-    "subline": "Plus يُبقي PocketPal مجانيًا ومفتوح المصدر. والميزات الإضافية هي شكرنا لك.",
-    "unsupportedSubline": "ميزات Plus لا تعمل على هذا الهاتف بعد. ما زال بإمكانك دعم PocketPal.",
-    "thanksHeadline": "شكرًا لأنك تُبقي PocketPal مستمرًا.",
+    "subline": "Plus يُبقي SeeAi مجانيًا ومفتوح المصدر. والميزات الإضافية هي شكرنا لك.",
+    "unsupportedSubline": "ميزات Plus لا تعمل على هذا الهاتف بعد. ما زال بإمكانك دعم SeeAi.",
+    "thanksHeadline": "شكرًا لأنك تُبقي SeeAi مستمرًا.",
     "thanksSubline": "تم فتح Plus على هذا الجهاز.",
     "features": {
       "handsFreeVoice": "صوت بدون استخدام اليدين",
@@ -1844,7 +1844,7 @@
     "noPurchaseFound": "لم نجد أي عملية شراء لـ Plus.",
     "restoreFailed": "تعذّر الاتصال بالمتجر. حاول مرة أخرى.",
     "sidebar": {
-      "title": "PocketPal Plus",
+      "title": "SeeAi Plus",
       "unlocked": "تم الفتح",
       "subtitleOne": "{{first}}",
       "subtitleTwo": "{{first}}، {{second}}",
@@ -1906,7 +1906,7 @@
     "continueAnywayCta": "متابعة رغم ذلك",
     "chooseSmallerModelCta": "اختيار نموذج أصغر",
     "startLabel": "بدء الوضع الصوتي",
-    "startLockedLabel": "صوت بدون استخدام اليدين، PocketPal Plus",
+    "startLockedLabel": "صوت بدون استخدام اليدين، SeeAi Plus",
     "startLockedHint": "يفتح معاينة قصيرة. الكتابة والإملاء يبقيان مجانيين.",
     "teaserTitle": "المحادثة الصوتية من ميزات Plus",
     "teaserBody": "تحدّث بدون استخدام يديك، وسيرد عليك بصوت عالٍ.",

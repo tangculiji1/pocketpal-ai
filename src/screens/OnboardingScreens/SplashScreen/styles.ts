@@ -11,4 +11,9 @@ export const createStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    logo: {
+      width: 112,
+      height: 112,
+      borderRadius: 26,
+    },
   });

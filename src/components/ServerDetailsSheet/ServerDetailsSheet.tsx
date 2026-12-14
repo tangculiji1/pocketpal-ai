@@ -24,8 +24,11 @@ import {serverStore} from '../../store';
 import {L10nContext} from '../../utils';
 import {parseTimeoutMs} from '../../utils/timeout';
 import {
+  API_TYPE_DROPDOWN_OPTIONS,
+  ApiType,
   SERVER_TYPE_DROPDOWN_OPTIONS,
   ServerType,
+  toApiType,
   toServerType,
 } from '../../utils/serverTypes';
 import {testConnection} from '../../api/openai';
@@ -50,6 +53,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
     const [apiKey, setApiKey] = useState('');
     const [timeoutSeconds, setTimeoutSeconds] = useState('');
     const [serverType, setServerType] = useState<ServerType>('unknown');
+    const [apiType, setApiType] = useState<ApiType>('chat');
     const [secureTextEntry, setSecureTextEntry] = useState(true);
     const [isProbing, setIsProbing] = useState(false);
     const [probeResult, setProbeResult] = useState<{
@@ -82,6 +86,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
           setTimeoutSeconds(seconds);
           timeoutSecondsRef.current = seconds;
           setServerType(server.serverType || 'unknown');
+          setApiType(toApiType(server.apiType));
         }
         serverStore.getApiKey(serverId).then(key => {
           setApiKey(key || '');
@@ -164,6 +169,7 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
           url: url.trim(),
           requestTimeoutMs: parseTimeoutMs(timeoutSeconds),
           serverType,
+          apiType,
         });
         const newKey = apiKey.trim();
         if (newKey) {
@@ -178,7 +184,16 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
       } finally {
         setIsSaving(false);
       }
-    }, [serverId, server, url, apiKey, timeoutSeconds, serverType, onDismiss]);
+    }, [
+      serverId,
+      server,
+      url,
+      apiKey,
+      timeoutSeconds,
+      serverType,
+      apiType,
+      onDismiss,
+    ]);
 
     const handleRemoveServer = useCallback(() => {
       if (!serverId || !server) {
@@ -265,6 +280,20 @@ export const ServerDetailsSheet: React.FC<ServerDetailsSheetProps> = observer(
             />
             <Text style={styles.apiKeyDescription}>
               {l10n.settings.serverTypeHelp}
+            </Text>
+          </View>
+
+          {/* API Type selector */}
+          <View style={styles.inputSpacing}>
+            <Text>{l10n.settings.apiType}</Text>
+            <Dropdown
+              testID="api-type-dropdown"
+              value={apiType}
+              options={API_TYPE_DROPDOWN_OPTIONS}
+              onChange={value => setApiType(toApiType(value))}
+            />
+            <Text style={styles.apiKeyDescription}>
+              {l10n.settings.apiTypeHelp}
             </Text>
           </View>
 

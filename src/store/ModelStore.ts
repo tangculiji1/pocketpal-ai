@@ -110,7 +110,7 @@ import {
 } from '../utils/deviceCapabilities';
 import {detectThinkingCapability} from '../utils/thinkingCapabilityDetection';
 import {ReasoningCapability} from '../utils/reasoningCapability';
-import {toServerType} from '../utils/serverTypes';
+import {toApiType, toServerType} from '../utils/serverTypes';
 import {capsMatchBinding, samplerDefaultsFor} from '../utils/remoteCaps';
 import {resolveModelCaps} from '../utils/modelCaps';
 import type {CapabilityEnv, ModelCapabilityView} from '../utils/modelCaps';
@@ -2921,6 +2921,7 @@ class ModelStore {
       apiKey,
       timeoutMs: server.requestTimeoutMs,
       serverType,
+      apiType: toApiType(server.apiType),
     };
 
     runInAction(() => {

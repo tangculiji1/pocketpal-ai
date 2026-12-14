@@ -2206,3 +2206,221 @@ describe('streamChatCompletion sampler payload', () => {
     });
   });
 });
+
+describe('streamChatCompletion (Responses API)', () => {
+  let originalXHR: typeof XMLHttpRequest;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    MockXHR.instances = [];
+    originalXHR = global.XMLHttpRequest;
+    (global as any).XMLHttpRequest = MockXHR;
+  });
+
+  afterEach(() => {
+    global.XMLHttpRequest = originalXHR;
+  });
+
+  const responsesEndpoint = () => endpointFor({apiType: 'responses'});
+
+  it('posts to /v1/responses with mapped params and streams text + reasoning', async () => {
+    const onToken = jest.fn();
+    const resultPromise = streamChatCompletion(
+      {
+        samplers: {temperature: 0.7, top_p: 0.9, n_predict: 256, top_k: 40},
+        messages: [
+          {role: 'system', content: 'Be brief'},
+          {role: 'user', content: 'Hi'},
+        ],
+        model: 'gpt-test',
+        reasoning: {enabled: true, effort: 'medium'},
+      },
+      responsesEndpoint(),
+      undefined,
+      onToken,
+    );
+
+    const xhr = MockXHR.instances[0];
+    expect(xhr.url).toBe('http://localhost:1234/v1/responses');
+    const body = JSON.parse(xhr.requestBody);
+    expect(body).toEqual({
+      model: 'gpt-test',
+      input: [
+        {role: 'system', content: 'Be brief'},
+        {role: 'user', content: 'Hi'},
+      ],
+      stream: true,
+      temperature: 0.7,
+      top_p: 0.9,
+      max_output_tokens: 256,
+      reasoning: {effort: 'medium', summary: 'auto'},
+    });
+
+    xhr.simulateHeaders(200);
+    xhr.simulateProgress(
+      'event: response.reasoning_summary_text.delta\ndata: {"type":"response.reasoning_summary_text.delta","delta":"thinking…"}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.output_text.delta","delta":"Hello"}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.output_text.delta","delta":" world"}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":11,"output_tokens":7}}}\n\n',
+    );
+    xhr.simulateLoad();
+
+    const result = await resultPromise;
+    expect(result.text).toBe('Hello world');
+    expect(result.reasoning_content).toBe('thinking…');
+    expect(result.stopped_eos).toBe(true);
+    expect(result.tokens_evaluated).toBe(11);
+    expect(result.tokens_predicted).toBe(7);
+    expect(onToken).toHaveBeenCalledWith(
+      expect.objectContaining({content: 'Hello world', token: ' world'}),
+    );
+  });
+
+  it('assembles function calls from output item events', async () => {
+    const resultPromise = streamChatCompletion(
+      {
+        samplers: {},
+        messages: [{role: 'user', content: 'weather?'}],
+        model: 'm',
+      },
+      responsesEndpoint(),
+    );
+    const xhr = MockXHR.instances[0];
+    xhr.simulateHeaders(200);
+    xhr.simulateProgress(
+      'data: {"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"get_weather","arguments":""}}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.function_call_arguments.delta","output_index":0,"delta":"{\\"city\\":"}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.function_call_arguments.delta","output_index":0,"delta":"\\"Taipei\\"}"}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.output_item.done","output_index":0,"item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"get_weather","arguments":"{\\"city\\":\\"Taipei\\"}"}}\n\n',
+    );
+    xhr.simulateProgress(
+      'data: {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":5,"output_tokens":9}}}\n\n',
+    );
+    xhr.simulateLoad();
+
+    const result = await resultPromise;
+    expect(result.tool_calls).toEqual([
+      {
+        id: 'call_1',
+        type: 'function',
+        function: {name: 'get_weather', arguments: '{"city":"Taipei"}'},
+      },
+    ]);
+    expect(result.stopped_eos).toBe(true);
+  });
+
+  it('rejects with the server message on response.failed', async () => {
+    const resultPromise = streamChatCompletion(
+      {samplers: {}, messages: [{role: 'user', content: 'Hi'}], model: 'm'},
+      responsesEndpoint(),
+    );
+    const xhr = MockXHR.instances[0];
+    xhr.simulateHeaders(200);
+    xhr.simulateProgress(
+      'data: {"type":"response.failed","response":{"status":"failed","error":{"code":"server_error","message":"model overloaded"}}}\n\n',
+    );
+    await expect(resultPromise).rejects.toThrow('model overloaded');
+  });
+
+  it('passes through HTTP errors like the chat path', async () => {
+    const resultPromise = streamChatCompletion(
+      {samplers: {}, messages: [{role: 'user', content: 'Hi'}], model: 'm'},
+      responsesEndpoint(),
+    );
+    const xhr = MockXHR.instances[0];
+    xhr.simulateErrorResponse(404, {
+      error: {message: 'model not found'},
+    });
+    await expect(resultPromise).rejects.toThrow(
+      'Server error: 404 — model not found',
+    );
+  });
+
+  it('converts tool history and images to Responses input items', async () => {
+    const resultPromise = streamChatCompletion(
+      {
+        samplers: {},
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {type: 'text', text: 'look'},
+              {type: 'image_url', image_url: {url: 'https://ex.com/a.png'}},
+            ],
+          },
+          {
+            role: 'assistant',
+            content: '',
+            tool_calls: [
+              {
+                id: 'call_1',
+                type: 'function',
+                function: {name: 'get_weather', arguments: '{"city":"Taipei"}'},
+              },
+            ],
+          } as any,
+          {role: 'tool', tool_call_id: 'call_1', content: 'sunny'} as any,
+        ],
+        model: 'm',
+        tools: [
+          {
+            type: 'function',
+            function: {
+              name: 'get_weather',
+              description: 'Weather lookup',
+              parameters: {type: 'object', properties: {}},
+            },
+          },
+        ],
+        tool_choice: {type: 'function', function: {name: 'get_weather'}},
+      },
+      responsesEndpoint(),
+    );
+    const xhr = MockXHR.instances[0];
+    const body = JSON.parse(xhr.requestBody);
+    expect(body.input).toEqual([
+      {
+        role: 'user',
+        content: [
+          {type: 'input_text', text: 'look'},
+          {type: 'input_image', image_url: 'https://ex.com/a.png'},
+        ],
+      },
+      {
+        type: 'function_call',
+        call_id: 'call_1',
+        name: 'get_weather',
+        arguments: '{"city":"Taipei"}',
+      },
+      {type: 'function_call_output', call_id: 'call_1', output: 'sunny'},
+    ]);
+    expect(body.tools).toEqual([
+      {
+        type: 'function',
+        name: 'get_weather',
+        description: 'Weather lookup',
+        parameters: {type: 'object', properties: {}},
+      },
+    ]);
+    expect(body.tool_choice).toEqual({type: 'function', name: 'get_weather'});
+
+    xhr.simulateHeaders(200);
+    xhr.simulateProgress(
+      'data: {"type":"response.completed","response":{"status":"completed"}}\n\n',
+    );
+    xhr.simulateLoad();
+    await resultPromise;
+  });
+});

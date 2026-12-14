@@ -51,7 +51,7 @@ const ALLOW_ANY_ORIGIN = 'Access-Control-Allow-Origin: *\r\n';
 const WEB_APPS_OFF = {
   error: {
     message:
-      'Web apps are off. Turn on "Allow web apps" in PocketPal, Local API server.',
+      'Web apps are off. Turn on "Allow web apps" in SeeAi, Local API server.',
     type: 'invalid_request_error',
     code: 'web_apps_off',
   },

@@ -178,7 +178,7 @@
     "languageSearchPlaceholder": "Sprachen suchen",
     "internetSearch": {
       "title": "Internetsuche",
-      "description": "Lassen Sie Pals mit ihren eigenen Werkzeugen im Web suchen. Verwenden Sie Ihren eigenen API-Schlüssel – PocketPal speichert Ihre Schlüssel nie und leitet Ihre Anfragen nicht weiter.",
+      "description": "Lassen Sie Pals mit ihren eigenen Werkzeugen im Web suchen. Verwenden Sie Ihren eigenen API-Schlüssel – SeeAi speichert Ihre Schlüssel nie und leitet Ihre Anfragen nicht weiter.",
       "providerLabel": "Suchanbieter",
       "providerGated": "Demnächst verfügbar",
       "keyLabel": "API-Schlüssel",
@@ -195,7 +195,7 @@
       "resultCountLabel": "Ergebnisse pro Suche",
       "resultCountDescription": "Weniger Ergebnisse lassen mehr Platz im Kontext des Modells.",
       "consentTitle": "Suchanfragen verlassen Ihr Gerät",
-      "consentDescription": "Wenn ein Pal im Web sucht, wird Ihre Anfrage über das Internet an den ausgewählten Anbieter gesendet. Wenn ein Pal eine Seite liest, können die URL und der Seiteninhalt stattdessen an einen Standard-Reader-Dienst (r.jina.ai) gesendet werden, falls der ausgewählte Anbieter keinen eigenen Reader hat. Schlüssel und Anfragen werden nie an PocketPal gesendet.",
+      "consentDescription": "Wenn ein Pal im Web sucht, wird Ihre Anfrage über das Internet an den ausgewählten Anbieter gesendet. Wenn ein Pal eine Seite liest, können die URL und der Seiteninhalt stattdessen an einen Standard-Reader-Dienst (r.jina.ai) gesendet werden, falls der ausgewählte Anbieter keinen eigenen Reader hat. Schlüssel und Anfragen werden nie an SeeAi gesendet.",
       "consentAccept": "Ich verstehe",
       "consentRequired": "Akzeptieren Sie den obigen Hinweis, um einen Schlüssel festzulegen und die Suche zu aktivieren.",
       "consentGivenTitle": "Websuche ist aktiviert",
@@ -549,13 +549,13 @@
     "screenTitle": "App-Info",
     "description": "Eine App, die Sprachmodelle direkt auf Ihr Smartphone bringt. Sitzt auf den Schultern von llama.cpp und llama.rn.",
     "supportProject": "Unterstütz das Projekt",
-    "supportProjectDescription": "Wenn Sie PocketPal AI gerne nutzen, überdenken Sie bitte eine Unterstützung des Projektes mittels:",
+    "supportProjectDescription": "Wenn Sie SeeAi gerne nutzen, überdenken Sie bitte eine Unterstützung des Projektes mittels:",
     "githubButton": "Sternvergabe auf Github",
     "orBy": "oder durch",
     "versionCopiedTitle": "Version kopiert",
     "versionCopiedDescription": "Versionsinformationen wurden in die Zwischenablage kopiert",
     "tour": "Tour",
-    "tourDescription": "Die Willkommensbildschirme erneut ansehen, um zu sehen, was PocketPal AI bietet.",
+    "tourDescription": "Die Willkommensbildschirme erneut ansehen, um zu sehen, was SeeAi bietet.",
     "showIntroButton": "Einführung erneut anzeigen",
     "privacyPolicy": "Datenschutzerklärung",
     "termsOfService": "Nutzungsbedingungen",
@@ -564,10 +564,10 @@
   },
   "feedback": {
     "title": "Feedback senden",
-    "description": "Ihre Stimme ist wichtig! Sagen Sie uns, wie PocketPal AI Ihnen hilft und was wir tun können, um es noch nützlicher zu machen.",
+    "description": "Ihre Stimme ist wichtig! Sagen Sie uns, wie SeeAi Ihnen hilft und was wir tun können, um es noch nützlicher zu machen.",
     "shareThoughtsButton": "Ihre Gedanken teilen",
     "useCase": {
-      "label": "Wofür verwenden Sie PocketPal AI?",
+      "label": "Wofür verwenden Sie SeeAi?",
       "placeholder": "z.b. zur Zusammenfassung, für Rollenspiele, etc."
     },
     "featureRequests": {
@@ -579,7 +579,7 @@
       "placeholder": "Teilen Sie ihre weiteren Gedanken mit."
     },
     "usageFrequency": {
-      "label": "Wie oft verwenden Sie PocketPal AI? (Optional)",
+      "label": "Wie oft verwenden Sie SeeAi? (Optional)",
       "options": {
         "daily": "Täglich",
         "weekly": "Wöchentlich",
@@ -639,7 +639,7 @@
     },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "Keine Modelle verfügbar",
-      "noModelsDescription": "Um ein Gespräch zu beginnen, laden Sie ein Modell mit PocketPal herunter",
+      "noModelsDescription": "Um ein Gespräch zu beginnen, laden Sie ein Modell mit SeeAi herunter",
       "noModelsButton": "Modell herunterladen",
       "activateModelTitle": "Modell aktivieren, um zu starten",
       "activateModelDescription": "Wählen Sie das Modell aus und laden Sie es herunter. Tippen Sie nach dem Download neben dem Modell auf 'Laden' und beginnen Sie mit dem Chat.",
@@ -692,7 +692,7 @@
     },
     "modelErrorReportSheet": {
       "title": "Bericht Fehler beim laden eines Modells",
-      "privacyNote": "Helfen Sie uns, PocketPal zu verbessern, indem Sie Details über diesen Fehler teilen. Überprüfen Sie unten, was geteilt wird - Sie können alle Elemente entfernen, die Sie lieber nicht teilen wollen.",
+      "privacyNote": "Helfen Sie uns, SeeAi zu verbessern, indem Sie Details über diesen Fehler teilen. Überprüfen Sie unten, was geteilt wird - Sie können alle Elemente entfernen, die Sie lieber nicht teilen wollen.",
       "errorMessage": "Fehlermeldung",
       "modelInfo": "Modellinformation",
       "modelName": "Name",
@@ -710,7 +710,7 @@
       "submit": "Bericht senden",
       "success": {
         "title": "Bericht gesendet",
-        "message": "Danke, dass Sie uns helfen, PocketPal zu verbessern. Ihr Bericht hilft uns, dieses Problem zu beheben."
+        "message": "Danke, dass Sie uns helfen, SeeAi zu verbessern. Ihr Bericht hilft uns, dieses Problem zu beheben."
       },
       "error": {
         "title": "Bericht senden gescheitert",
@@ -1222,7 +1222,7 @@
   },
   "camera": {
     "permissionTitle": "Kameraberechtigung erforderlich",
-    "permissionMessage": "PocketPal benötigt Kamerazugriff, um Bilder zu analysieren",
+    "permissionMessage": "SeeAi benötigt Kamerazugriff, um Bilder zu analysieren",
     "requestingPermission": "Kameraberechtigung wird angefordert...",
     "noDevice": "Keine Kamera gefunden",
     "errorTitle": "Kamerafehler",
@@ -1236,7 +1236,7 @@
   },
   "video": {
     "permissionTitle": "Kameraberechtigung erforderlich",
-    "permissionMessage": "PocketPal benötigt Kamerazugriff für die Videoanalyse",
+    "permissionMessage": "SeeAi benötigt Kamerazugriff für die Videoanalyse",
     "requestingPermission": "Kameraberechtigung wird angefordert...",
     "noDevice": "Keine Kamera gefunden",
     "errorTitle": "Kamerafehler",
@@ -1623,14 +1623,14 @@
     "skip": "Überspringen",
     "skipForNow": "Vorerst überspringen",
     "splash": {
-      "brand": "PocketPal"
+      "brand": "SeeAi"
     },
     "screen1": {
       "title": "Lernen Sie Ihre Pals kennen.",
       "titleAccent": "Pals.",
       "body": "Kluge kleine Freunde, die in Ihrem Handy leben.\nLassen Sie uns alles einrichten – das dauert nur eine Minute.",
       "cta": "Zeig mir alles",
-      "eyebrow": "Willkommen bei PocketPal"
+      "eyebrow": "Willkommen bei SeeAi"
     },
     "screen2": {
       "title": "Jederzeit,\nüberall.",
@@ -1717,7 +1717,7 @@
     "retry": "Erneut versuchen"
   },
   "plus": {
-    "eyebrow": "PocketPal Plus",
+    "eyebrow": "SeeAi Plus",
     "headline": "Lokale KI weiterentwickeln."
   },
   "voiceMode": {

@@ -22,6 +22,7 @@ import {
 import {bodyExtras, readFinish} from './servers';
 import type {FinishRead, RemoteEndpoint} from './servers';
 import type {Samplers} from '../utils/samplerParams';
+import {finiteNumber} from '../utils/finite';
 
 /** Chat message type compatible with OpenAI API format */
 export interface OpenAIChatMessage {
@@ -448,6 +449,278 @@ export const TRANSPORT_BODY_KEYS = [
 export type TransportBodyKey = (typeof TRANSPORT_BODY_KEYS)[number];
 
 /**
+ * --- Responses API (`POST /v1/responses`) ---
+ *
+ * The second wire protocol a remote server can be configured with, for
+ * gateways that expose only the Responses surface (Codex relays reject
+ * Chat Completions outright). Same StreamChatParams in, same
+ * CompletionResult/onToken shapes out; only the request body and the
+ * SSE event vocabulary differ.
+ */
+
+/** One Responses `input` item: a message, a prior function call, or its output. */
+type ResponsesInputItem = Record<string, unknown>;
+
+/**
+ * Translate chat messages to Responses input items. Text stays a plain
+ * string (the API accepts it for every role); image parts become
+ * `input_image`; an assistant turn's tool_calls and the `tool` turns
+ * answering them become `function_call` / `function_call_output` items,
+ * which is the only history shape the Responses API understands.
+ */
+export function toResponsesInput(
+  messages: OpenAIChatMessage[],
+): ResponsesInputItem[] {
+  const items: ResponsesInputItem[] = [];
+  for (const message of messages as Array<Record<string, any>>) {
+    if (message.role === 'tool') {
+      items.push({
+        type: 'function_call_output',
+        call_id: message.tool_call_id ?? '',
+        output:
+          typeof message.content === 'string'
+            ? message.content
+            : JSON.stringify(message.content ?? ''),
+      });
+      continue;
+    }
+    if (Array.isArray(message.content)) {
+      const parts = message.content.map((part: any) => {
+        if (part?.type === 'image_url' && part.image_url?.url) {
+          return {type: 'input_image', image_url: part.image_url.url};
+        }
+        return {
+          type: message.role === 'assistant' ? 'output_text' : 'input_text',
+          text: part?.text ?? '',
+        };
+      });
+      items.push({role: message.role, content: parts});
+    } else if (typeof message.content === 'string' && message.content) {
+      items.push({role: message.role, content: message.content});
+    }
+    if (Array.isArray(message.tool_calls)) {
+      for (const call of message.tool_calls) {
+        items.push({
+          type: 'function_call',
+          call_id: call?.id ?? '',
+          name: call?.function?.name ?? '',
+          arguments: call?.function?.arguments ?? '',
+        });
+      }
+    }
+  }
+  return items;
+}
+
+/**
+ * Build the Responses request body from the same params the Chat
+ * Completions path sends. Only the samplers the Responses API defines
+ * are forwarded (temperature, top_p, max_output_tokens); server-profile
+ * extras are Chat-shaped and never sent here. `summary: 'auto'` asks
+ * for reasoning summary deltas so the thinking channel has something
+ * to show; effort is forwarded only when the caller resolved one, the
+ * same rule the OpenAI chat profile follows.
+ */
+export function buildResponsesBody(
+  params: StreamChatParams,
+  encodedMessages: OpenAIChatMessage[],
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: params.model,
+    input: toResponsesInput(encodedMessages),
+    stream: true,
+  };
+  const temperature = finiteNumber(params.samplers.temperature);
+  if (temperature !== undefined) {
+    body.temperature = temperature;
+  }
+  const topP = finiteNumber(params.samplers.top_p);
+  if (topP !== undefined) {
+    body.top_p = topP;
+  }
+  const maxOutputTokens = finiteNumber(params.samplers.n_predict);
+  if (maxOutputTokens !== undefined && maxOutputTokens > 0) {
+    body.max_output_tokens = maxOutputTokens;
+  }
+  if (params.reasoning?.effort) {
+    body.reasoning = {effort: params.reasoning.effort, summary: 'auto'};
+  } else if (params.reasoning?.enabled) {
+    body.reasoning = {summary: 'auto'};
+  }
+  if (params.tools && params.tools.length > 0) {
+    body.tools = params.tools.map(tool => ({
+      type: 'function',
+      name: tool.function.name,
+      ...(tool.function.description && {
+        description: tool.function.description,
+      }),
+      ...(tool.function.parameters && {
+        parameters: tool.function.parameters,
+      }),
+    }));
+  }
+  if (params.tool_choice !== undefined) {
+    body.tool_choice =
+      typeof params.tool_choice === 'string'
+        ? params.tool_choice
+        : {type: 'function', name: params.tool_choice.function.name};
+  }
+  if (params.response_format && params.response_format.type !== 'text') {
+    body.text = {
+      format:
+        params.response_format.type === 'json_schema'
+          ? {
+              type: 'json_schema',
+              name: params.response_format.json_schema.name ?? 'response',
+              ...(params.response_format.json_schema.strict !== undefined && {
+                strict: params.response_format.json_schema.strict,
+              }),
+              schema: params.response_format.json_schema.schema,
+            }
+          : {type: 'json_object'},
+    };
+  }
+  return body;
+}
+
+/** What one Responses SSE event contributed, in chat-delta terms. */
+interface ResponsesDelta {
+  content: string;
+  reasoningContent: string;
+  toolCallsDelta?: ToolCall[];
+  /** Terminal server error message (`response.failed` / `error`). */
+  error?: string;
+}
+
+/**
+ * Fold one Responses SSE event into the shared accumulators. Event
+ * types outside the handled set (created, in_progress, part added,
+ * done markers, …) contribute nothing. Tool calls assemble in the same
+ * accumulator the chat path uses, keyed by `output_index`.
+ */
+function accumulateResponsesEvent(
+  event: any,
+  acc: ToolCallAccumulator,
+  state: {
+    finishReason: string | null;
+    tokensEvaluated?: number;
+    tokensPredicted?: number;
+  },
+): ResponsesDelta {
+  const none: ResponsesDelta = {content: '', reasoningContent: ''};
+  switch (event?.type) {
+    case 'response.output_text.delta':
+      return {...none, content: event.delta ?? ''};
+    case 'response.reasoning_summary_text.delta':
+    case 'response.reasoning_text.delta':
+      return {...none, reasoningContent: event.delta ?? ''};
+    case 'response.output_item.added': {
+      const item = event.item;
+      if (item?.type !== 'function_call') {
+        return none;
+      }
+      const idx =
+        typeof event.output_index === 'number' ? event.output_index : acc.size;
+      acc.set(idx, {
+        id: item.call_id ?? item.id ?? '',
+        type: 'function',
+        function: {name: item.name ?? '', argsFragments: []},
+      });
+      return {
+        ...none,
+        toolCallsDelta: [
+          {
+            id: item.call_id ?? item.id ?? '',
+            type: 'function',
+            function: {name: item.name ?? '', arguments: ''},
+          },
+        ],
+      };
+    }
+    case 'response.function_call_arguments.delta': {
+      const idx =
+        typeof event.output_index === 'number' ? event.output_index : 0;
+      const existing = acc.get(idx) ?? {
+        id: '',
+        type: 'function' as const,
+        function: {name: '', argsFragments: [] as string[]},
+      };
+      const fragment: string = event.delta ?? '';
+      if (fragment) {
+        existing.function.argsFragments.push(fragment);
+      }
+      acc.set(idx, existing);
+      return {
+        ...none,
+        toolCallsDelta: [
+          {
+            id: existing.id,
+            type: 'function',
+            function: {name: existing.function.name, arguments: fragment},
+          },
+        ],
+      };
+    }
+    case 'response.output_item.done': {
+      const item = event.item;
+      if (item?.type !== 'function_call') {
+        return none;
+      }
+      const idx =
+        typeof event.output_index === 'number' ? event.output_index : acc.size;
+      const existing = acc.get(idx);
+      // The done item carries the complete arguments; trust it over the
+      // assembled fragments when present.
+      acc.set(idx, {
+        id: item.call_id ?? existing?.id ?? item.id ?? '',
+        type: 'function',
+        function: {
+          name: item.name ?? existing?.function.name ?? '',
+          argsFragments:
+            typeof item.arguments === 'string' && item.arguments
+              ? [item.arguments]
+              : (existing?.function.argsFragments ?? []),
+        },
+      });
+      return none;
+    }
+    case 'response.completed':
+    case 'response.incomplete': {
+      const response = event.response ?? {};
+      const usage = response.usage;
+      if (typeof usage?.input_tokens === 'number') {
+        state.tokensEvaluated = usage.input_tokens;
+      }
+      if (typeof usage?.output_tokens === 'number') {
+        state.tokensPredicted = usage.output_tokens;
+      }
+      const incompleteReason = response.incomplete_details?.reason;
+      state.finishReason =
+        event.type === 'response.incomplete'
+          ? incompleteReason === 'content_filter'
+            ? 'content_filter'
+            : 'length'
+          : acc.size > 0
+            ? 'tool_calls'
+            : 'stop';
+      return none;
+    }
+    case 'response.failed': {
+      const message =
+        event.response?.error?.message ?? 'The server reported a failure';
+      return {...none, error: message};
+    }
+    case 'error': {
+      const message =
+        event.message ?? event.error?.message ?? 'The server reported an error';
+      return {...none, error: message};
+    }
+    default:
+      return none;
+  }
+}
+
+/**
  * Stream a chat completion from an OpenAI-compatible server.
  * POST /v1/chat/completions with stream: true
  *
@@ -462,7 +735,10 @@ export async function streamChatCompletion(
   onToken?: (data: CompletionStreamData) => void,
 ): Promise<CompletionResult> {
   const {apiKey, serverType, timeoutMs} = endpoint;
-  const url = `${normalizeUrl(endpoint.url)}/v1/chat/completions`;
+  const isResponses = endpoint.apiType === 'responses';
+  const url = `${normalizeUrl(endpoint.url)}/v1/${
+    isResponses ? 'responses' : 'chat/completions'
+  }`;
   const connectionTimeoutMs = resolveTimeout(timeoutMs, CONNECTION_TIMEOUT_MS);
   const idleTimeoutMs = resolveTimeout(timeoutMs, IDLE_TIMEOUT_MS);
   // Only pay the async encode when a local image is actually attached; the
@@ -483,6 +759,12 @@ export async function streamChatCompletion(
     let finishReason: string | null = null;
     let tokensPredicted = 0;
     let serverFinish: FinishRead | undefined;
+    // Responses terminal state: usage counts off `response.completed`.
+    const responsesState: {
+      finishReason: string | null;
+      tokensEvaluated?: number;
+      tokensPredicted?: number;
+    } = {finishReason: null};
     // OpenAI streams partial tool_calls across chunks, indexed by
     // `delta.tool_calls[i].index`. Rebuild the per-call shape here so
     // the final result carries fully formed tool_calls and the streaming
@@ -547,6 +829,45 @@ export async function streamChatCompletion(
           return;
         }
 
+        if (isResponses) {
+          resetIdleTimer();
+          const delta = accumulateResponsesEvent(
+            event,
+            toolCallAcc,
+            responsesState,
+          );
+          if (delta.error) {
+            clearIdleTimer();
+            stream.close();
+            reject(new Error(delta.error));
+            return;
+          }
+          if (delta.content) {
+            fullContent += delta.content;
+            tokensPredicted++;
+          }
+          if (delta.reasoningContent) {
+            fullReasoningContent += delta.reasoningContent;
+          }
+          if (responsesState.finishReason) {
+            finishReason = responsesState.finishReason;
+          }
+          if (
+            onToken &&
+            (delta.content ||
+              delta.reasoningContent ||
+              (delta.toolCallsDelta && delta.toolCallsDelta.length > 0))
+          ) {
+            onToken({
+              token: delta.content || delta.reasoningContent,
+              content: fullContent || undefined,
+              reasoning_content: fullReasoningContent || undefined,
+              tool_calls: delta.toolCallsDelta,
+            });
+          }
+          continue;
+        }
+
         if (!isValidChatChunk(event)) {
           continue;
         }
@@ -585,6 +906,19 @@ export async function streamChatCompletion(
         if (event === 'done') {
           break;
         }
+        if (isResponses) {
+          const delta = accumulateResponsesEvent(
+            event,
+            toolCallAcc,
+            responsesState,
+          );
+          fullContent += delta.content;
+          fullReasoningContent += delta.reasoningContent;
+          if (responsesState.finishReason) {
+            finishReason = responsesState.finishReason;
+          }
+          continue;
+        }
         if (!isValidChatChunk(event)) {
           continue;
         }
@@ -613,8 +947,12 @@ export async function streamChatCompletion(
         reasoning_content: fullReasoningContent || undefined,
         tool_calls: finalToolCalls,
         // The server's own counts win over the per-event tally.
-        tokens_evaluated: serverFinish?.tokensEvaluated,
-        tokens_predicted: serverFinish?.tokensPredicted ?? tokensPredicted,
+        tokens_evaluated:
+          serverFinish?.tokensEvaluated ?? responsesState.tokensEvaluated,
+        tokens_predicted:
+          serverFinish?.tokensPredicted ??
+          responsesState.tokensPredicted ??
+          tokensPredicted,
         timings: serverFinish?.timings,
       };
 
@@ -709,13 +1047,16 @@ export async function streamChatCompletion(
 
     // Every key beyond the transport's own comes from the server profile, and
     // the transport's keys are spread last so a profile cannot shadow one.
-    const requestBody = {
-      ...bodyExtras(serverType, {
-        samplers: params.samplers,
-        reasoning: params.reasoning,
-      }),
-      ...transportBody,
-    };
+    // The Responses body is built whole: profile extras are Chat-shaped.
+    const requestBody = isResponses
+      ? buildResponsesBody(params, encodedMessages)
+      : {
+          ...bodyExtras(serverType, {
+            samplers: params.samplers,
+            reasoning: params.reasoning,
+          }),
+          ...transportBody,
+        };
 
     const stream = openEventStream(
       url,

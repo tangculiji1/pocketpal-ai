@@ -129,7 +129,7 @@
     "importError": "Sohbet oturumları içe aktarılamadı. Lütfen dosya biçimini denetleyin.",
     "internetSearch": {
       "title": "İnternette Arama",
-      "description": "Pal'lerin kendi araçlarıyla web'de arama yapmasına izin verin. Kendi API anahtarınızı kullanın — PocketPal anahtarlarınızı tutmaz ve sorgularınızı yönlendirmez.",
+      "description": "Pal'lerin kendi araçlarıyla web'de arama yapmasına izin verin. Kendi API anahtarınızı kullanın — SeeAi anahtarlarınızı tutmaz ve sorgularınızı yönlendirmez.",
       "providerLabel": "Arama sağlayıcısı",
       "providerGated": "Yakında",
       "keyLabel": "API anahtarı",
@@ -146,7 +146,7 @@
       "resultCountLabel": "Arama başına sonuç sayısı",
       "resultCountDescription": "Daha az sonuç, modelin bağlamında daha çok yer bırakır.",
       "consentTitle": "Aramalar cihazınızdan çıkar",
-      "consentDescription": "Bir Pal web'de arama yaptığında, sorgunuz internet üzerinden seçtiğiniz sağlayıcıya gönderilir. Bir Pal bir sayfayı okuduğunda, seçtiğiniz sağlayıcının kendi okuyucusu yoksa URL ve sayfa içeriği öntanımlı bir okuyucu hizmetine (r.jina.ai) gönderilebilir. Anahtarlar ve sorgular hiçbir zaman PocketPal'a gönderilmez.",
+      "consentDescription": "Bir Pal web'de arama yaptığında, sorgunuz internet üzerinden seçtiğiniz sağlayıcıya gönderilir. Bir Pal bir sayfayı okuduğunda, seçtiğiniz sağlayıcının kendi okuyucusu yoksa URL ve sayfa içeriği öntanımlı bir okuyucu hizmetine (r.jina.ai) gönderilebilir. Anahtarlar ve sorgular hiçbir zaman SeeAi'a gönderilmez.",
       "consentAccept": "Anladım",
       "consentRequired": "Anahtar ayarlamak ve aramayı etkinleştirmek için yukarıdaki bilgilendirmeyi kabul edin.",
       "consentGivenTitle": "Web'de arama etkin",
@@ -585,13 +585,13 @@
     "screenTitle": "Uygulama Bilgisi",
     "description": "Dil modellerini doğrudan telefonunuza getiren bir uygulama. llama.cpp ve llama.rn omuzlarında yükseliyor.",
     "supportProject": "Projeye Destek Olun",
-    "supportProjectDescription": "PocketPal AI'yı kullanmaktan memnunsanız, projeye şu yollarla destek olmayı düşünebilirsiniz:",
+    "supportProjectDescription": "SeeAi'yı kullanmaktan memnunsanız, projeye şu yollarla destek olmayı düşünebilirsiniz:",
     "githubButton": "GitHub'da yıldız verin",
     "orBy": "ya da",
     "versionCopiedTitle": "Sürüm kopyalandı",
     "versionCopiedDescription": "Sürüm bilgisi panoya kopyalandı",
     "tour": "Tanıtım",
-    "tourDescription": "PocketPal AI'nın neler sunduğunu görmek için karşılama ekranlarını yeniden oynatın.",
+    "tourDescription": "SeeAi'nın neler sunduğunu görmek için karşılama ekranlarını yeniden oynatın.",
     "showIntroButton": "Tanıtımı yeniden göster",
     "privacyPolicy": "Gizlilik Politikası",
     "termsOfService": "Hizmet Koşulları",
@@ -600,10 +600,10 @@
   },
   "feedback": {
     "title": "Geri Bildirim Gönder",
-    "description": "Sesiniz önemli! PocketPal AI'nın size nasıl yardımcı olduğunu ve onu daha da kullanışlı kılmak için ne yapabileceğimizi anlatın.",
+    "description": "Sesiniz önemli! SeeAi'nın size nasıl yardımcı olduğunu ve onu daha da kullanışlı kılmak için ne yapabileceğimizi anlatın.",
     "shareThoughtsButton": "Düşüncelerinizi paylaşarak",
     "useCase": {
-      "label": "PocketPal AI'yı ne için kullanıyorsunuz?",
+      "label": "SeeAi'yı ne için kullanıyorsunuz?",
       "placeholder": "örn. özetleme, rol yapma vb."
     },
     "featureRequests": {
@@ -615,7 +615,7 @@
       "placeholder": "Aklınızdaki diğer düşünceleri paylaşın."
     },
     "usageFrequency": {
-      "label": "PocketPal AI'yı ne sıklıkla kullanıyorsunuz? (İsteğe bağlı)",
+      "label": "SeeAi'yı ne sıklıkla kullanıyorsunuz? (İsteğe bağlı)",
       "options": {
         "daily": "Her gün",
         "weekly": "Her hafta",
@@ -686,7 +686,7 @@
     },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "Kullanılabilir Model Yok",
-      "noModelsDescription": "PocketPal ile sohbete başlamak için bir model indirin",
+      "noModelsDescription": "SeeAi ile sohbete başlamak için bir model indirin",
       "noModelsButton": "Model İndir",
       "activateModelTitle": "Başlamak için bir model etkinleştirin",
       "activateModelDescription": "Modeli seçip indirin. İndirdikten sonra modelin yanındaki Yükle düğmesine dokunup sohbete başlayın.",
@@ -739,7 +739,7 @@
     },
     "modelErrorReportSheet": {
       "title": "Model Yükleme Sorununu Bildir",
-      "privacyNote": "Bu hatayla ilgili ayrıntıları paylaşarak PocketPal'ı iyileştirmemize yardımcı olun. Paylaşılacakları aşağıda inceleyin — eklemek istemediğiniz öğelerin seçimini kaldırabilirsiniz.",
+      "privacyNote": "Bu hatayla ilgili ayrıntıları paylaşarak SeeAi'ı iyileştirmemize yardımcı olun. Paylaşılacakları aşağıda inceleyin — eklemek istemediğiniz öğelerin seçimini kaldırabilirsiniz.",
       "errorMessage": "Hata iletisi",
       "modelInfo": "Model Bilgisi",
       "modelName": "Ad",
@@ -757,7 +757,7 @@
       "submit": "Bildirimi Gönder",
       "success": {
         "title": "Bildirim Gönderildi",
-        "message": "PocketPal'ı iyileştirmemize yardımcı olduğunuz için teşekkürler. Bildiriminiz bu sorunu gidermemize yardımcı olacak."
+        "message": "SeeAi'ı iyileştirmemize yardımcı olduğunuz için teşekkürler. Bildiriminiz bu sorunu gidermemize yardımcı olacak."
       },
       "error": {
         "title": "Bildirim Başarısız",
@@ -1258,7 +1258,7 @@
   },
   "camera": {
     "permissionTitle": "Kamera İzni Gerekli",
-    "permissionMessage": "PocketPal'ın görselleri çözümleyebilmesi için kamera erişimine ihtiyacı var",
+    "permissionMessage": "SeeAi'ın görselleri çözümleyebilmesi için kamera erişimine ihtiyacı var",
     "requestingPermission": "Kamera izni isteniyor...",
     "noDevice": "Kamera aygıtı bulunamadı",
     "errorTitle": "Kamera Hatası",
@@ -1272,7 +1272,7 @@
   },
   "video": {
     "permissionTitle": "Kamera İzni Gerekli",
-    "permissionMessage": "PocketPal'ın video çözümlemesi için kamera erişimine ihtiyacı var",
+    "permissionMessage": "SeeAi'ın video çözümlemesi için kamera erişimine ihtiyacı var",
     "requestingPermission": "Kamera izni isteniyor...",
     "noDevice": "Kamera aygıtı bulunamadı",
     "errorTitle": "Kamera Hatası",
@@ -1719,7 +1719,7 @@
     "continueAnywayCta": "Yine de devam et",
     "chooseSmallerModelCta": "Daha küçük bir model seç",
     "startLabel": "Ses kipini başlat",
-    "startLockedLabel": "Eller serbest ses, PocketPal Plus",
+    "startLockedLabel": "Eller serbest ses, SeeAi Plus",
     "startLockedHint": "Kısa bir önizleme açar. Yazmak ve dikte etmek ücretsiz kalır.",
     "teaserTitle": "Sesli konuşma bir Plus özelliğidir",
     "teaserBody": "Eller serbest konuşun. Sesli yanıt verir.",
@@ -1731,14 +1731,14 @@
     "skip": "Atla",
     "skipForNow": "Şimdilik atla",
     "splash": {
-      "brand": "PocketPal"
+      "brand": "SeeAi"
     },
     "screen1": {
       "title": "Pal'lerinizle tanışın.",
       "titleAccent": "Pal'lerinizle",
       "body": "Telefonunuzun içinde yaşayan küçük, akıllı arkadaşlar.\nHadi kurulumu yapalım - bir dakikanızı alacak.",
       "cta": "Beni gezdir",
-      "eyebrow": "PocketPal'a hoş geldiniz"
+      "eyebrow": "SeeAi'a hoş geldiniz"
     },
     "screen2": {
       "title": "Her zaman,\nher yerde.",
@@ -1825,11 +1825,11 @@
     "retry": "Tekrar dene"
   },
   "plus": {
-    "eyebrow": "PocketPal Plus",
+    "eyebrow": "SeeAi Plus",
     "headline": "Yerel yapay zekâyı daha ileri taşıyın.",
-    "subline": "Plus, PocketPal'ı ücretsiz ve açık kaynak tutuyor. Ek özellikler bizim teşekkürümüz.",
-    "unsupportedSubline": "Plus özellikleri bu telefonda henüz çalışmıyor. Yine de PocketPal'a destek olabilirsiniz.",
-    "thanksHeadline": "PocketPal'ı yaşattığınız için teşekkürler.",
+    "subline": "Plus, SeeAi'ı ücretsiz ve açık kaynak tutuyor. Ek özellikler bizim teşekkürümüz.",
+    "unsupportedSubline": "Plus özellikleri bu telefonda henüz çalışmıyor. Yine de SeeAi'a destek olabilirsiniz.",
+    "thanksHeadline": "SeeAi'ı yaşattığınız için teşekkürler.",
     "thanksSubline": "Plus bu cihazda etkin.",
     "features": {
       "handsFreeVoice": "Eller serbest ses",
@@ -1865,7 +1865,7 @@
     "noPurchaseFound": "Plus satın alımı bulunamadı.",
     "restoreFailed": "Mağazaya ulaşılamadı. Tekrar deneyin.",
     "sidebar": {
-      "title": "PocketPal Plus",
+      "title": "SeeAi Plus",
       "unlocked": "Etkin",
       "subtitleOne": "{{first}}",
       "subtitleTwo": "{{first}}, {{second}}",

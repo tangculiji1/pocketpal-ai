@@ -6,7 +6,7 @@ import type {
 import {finiteNumber} from '../../utils/finite';
 import type {SamplerParam, Samplers} from '../../utils/samplerParams';
 import {toServerType} from '../../utils/serverTypes';
-import type {ServerType} from '../../utils/serverTypes';
+import type {ApiType, ServerType} from '../../utils/serverTypes';
 import type {
   ListDerivedCaps,
   RemoteModelInfo,
@@ -20,6 +20,8 @@ export interface RemoteEndpoint {
   apiKey?: string;
   timeoutMs?: number;
   serverType: ServerType;
+  /** Wire protocol; absent = Chat Completions. */
+  apiType?: ApiType;
 }
 
 /** What the transport reads off a final chunk. */
