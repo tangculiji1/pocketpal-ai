@@ -21,6 +21,7 @@ export const mockUiStore = {
     setColorScheme(value);
   },
   autoNavigatetoChat: false,
+  contextAutoClear: true,
   benchmarkShareDialog: {
     shouldShow: true,
   },
@@ -38,6 +39,7 @@ export const mockUiStore = {
   setValue: jest.fn(),
   displayMemUsage: false,
   setAutoNavigateToChat: jest.fn(),
+  setContextAutoClear: jest.fn(),
   setColorScheme: jest.fn(setColorScheme),
   setDisplayMemUsage: jest.fn(),
   setBenchmarkShareDialogPreference: jest.fn(),

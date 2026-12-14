@@ -234,6 +234,17 @@ class ChatSessionStore {
       : 0;
   }
 
+  // Context auto-cleanup trimmed the prompt the frozen snapshot described,
+  // so the context-full banner would keep suggesting a new chat while the
+  // trimmed turn runs. Clear the snapshot (and dismissals) and let the
+  // next finished turn re-record it. consecutiveFullFailures is kept: the
+  // trimmed turn has not succeeded yet, and recordCompletionSnapshot
+  // resets the run on success.
+  clearCompletionSnapshot() {
+    this.lastCompletionResult = undefined;
+    this.dismissedBannerVariants = new Set();
+  }
+
   setBannerDismissed(variant: BannerVariant) {
     if (this.dismissedBannerVariants.has(variant)) {
       return;

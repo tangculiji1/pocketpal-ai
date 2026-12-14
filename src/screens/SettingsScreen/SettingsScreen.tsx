@@ -1040,6 +1040,24 @@ export const SettingsScreen: React.FC = observer(() => {
                     }
                   />
                 </View>
+                <Divider />
+
+                {/* Context Auto-Cleanup */}
+                <View style={styles.switchContainer}>
+                  <View style={styles.textContainer}>
+                    <Text variant="titleMedium" style={styles.textLabel}>
+                      {l10n.settings.contextAutoClear}
+                    </Text>
+                    <Text variant="labelSmall" style={styles.textDescription}>
+                      {l10n.settings.contextAutoClearDescription}
+                    </Text>
+                  </View>
+                  <Switch
+                    testID="context-auto-clear-switch"
+                    value={uiStore.contextAutoClear}
+                    onValueChange={value => uiStore.setContextAutoClear(value)}
+                  />
+                </View>
               </View>
             </Card.Content>
           </Card>

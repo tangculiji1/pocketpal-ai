@@ -34,6 +34,10 @@ export class UIStore {
   // This is a flag to auto-navigate to the chat page after loading a model
   autoNavigatetoChat = true;
 
+  // Drop the oldest conversation rounds from what is sent to the model
+  // when the context window is nearly full (history stays visible).
+  contextAutoClear = true;
+
   //colorScheme = useColorScheme();
   colorScheme: 'light' | 'dark' =
     Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
@@ -116,6 +120,7 @@ export class UIStore {
         'pageStates',
         'colorScheme',
         'autoNavigatetoChat',
+        'contextAutoClear',
         'displayMemUsage',
         'benchmarkShareDialog',
         '_language',
@@ -168,6 +173,12 @@ export class UIStore {
   setAutoNavigateToChat(value: boolean) {
     runInAction(() => {
       this.autoNavigatetoChat = value;
+    });
+  }
+
+  setContextAutoClear(value: boolean) {
+    runInAction(() => {
+      this.contextAutoClear = value;
     });
   }
 

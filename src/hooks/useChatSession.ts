@@ -45,6 +45,15 @@ import {
   visibleStepContent,
 } from '../utils/chat';
 import {acquireKeepAwake} from '../utils/keepAwake';
+import {
+  estimateTextTokens,
+  IMAGE_TOKENS,
+  MESSAGE_OVERHEAD_TOKENS,
+  shouldNotifyContextTrim,
+  trimHistoryForContext,
+  UNKNOWN_WINDOW_TOKENS,
+} from '../utils/contextTrim';
+import {t as interpolateL10n} from '../locales';
 import {vtrace} from '../utils/voiceTrace';
 import {LLAMARN_ERROR_PATTERNS} from '../utils/llamaRnErrors';
 import {
@@ -151,13 +160,81 @@ const prepareCompletion = async ({
     );
   }
 
+  // Talent-contributed system-prompt fragments (e.g. search grounding). Kept on
+  // the initial messages array so they persist across every follow-up tool turn.
+  // Collected before history conversion because the context auto-cleanup
+  // estimate below needs their size as part of the non-history overhead.
+  const sessionToolNames = (
+    (sessionCompletionSettings?.tools as ToolDefinition[] | undefined) ?? []
+  ).map(tool => tool.function?.name ?? '');
+  const systemPromptFragments = collectSystemPromptFragments(sessionToolNames, {
+    now: new Date(),
+    maxToolTurns: DEFAULT_MAX_TURNS,
+  });
+
+  // Context auto-cleanup: when the estimated prompt nearly fills the
+  // window, drop the oldest whole rounds from what is sent (stored history
+  // is untouched). The system prompt is assembled fresh above and is never
+  // part of history, so it always survives; overhead covers it, the talent
+  // fragments and this turn's user message (post-history suffix included).
+  // Engines that do not report a window (generic remote / Responses) are
+  // estimated against UNKNOWN_WINDOW_TOKENS.
+  const userTurnTokens =
+    MESSAGE_OVERHEAD_TOKENS +
+    (Array.isArray(userMessageContent)
+      ? userMessageContent.reduce(
+          (sum: number, part: any) =>
+            sum +
+            (part?.type === 'image_url'
+              ? IMAGE_TOKENS
+              : estimateTextTokens(part?.text)),
+          0,
+        )
+      : estimateTextTokens(userMessageContent));
+  const overheadTokens =
+    MESSAGE_OVERHEAD_TOKENS +
+    systemMessages.reduce(
+      (sum, msg) => sum + estimateTextTokens(msg.content),
+      0,
+    ) +
+    systemPromptFragments.reduce(
+      (sum, fragment) => sum + estimateTextTokens(fragment),
+      0,
+    ) +
+    userTurnTokens;
+  const trimResult = trimHistoryForContext({
+    messages: currentMessages,
+    windowTokens:
+      modelStore.activeModelCaps.effectiveContextLength ??
+      UNKNOWN_WINDOW_TOKENS,
+    overheadTokens,
+    enabled: uiStore.contextAutoClear,
+    assistantId: assistant.id,
+  });
+  if (trimResult.droppedCount > 0) {
+    // The frozen completion snapshot described the untrimmed prompt; clear
+    // it so the context-full banner does not keep suggesting a new chat
+    // while this trimmed turn runs.
+    chatSessionStore.clearCompletionSnapshot();
+    const sessionId = chatSessionStore.activeSessionId ?? conversationIdRef;
+    if (shouldNotifyContextTrim(sessionId, trimResult.droppedCount)) {
+      uiStore.setChatWarning(
+        createMultimodalWarning(
+          interpolateL10n(l10n.chat.contextAutoCleaned, {
+            count: trimResult.droppedCount,
+          }),
+        ),
+      );
+    }
+  }
+
   // Convert chat session messages to llama.rn format. Filtering
   // image-typed messages happens here (multimodal user messages carry
   // their images via imageUris on the Text row, not a separate Image
   // message). AssistantTurn rows pass through to convertToChatMessages,
   // which expands each step into assistant + tool API messages.
   let chatMessages = convertToChatMessages(
-    currentMessages.filter(msg => msg.type !== 'image'),
+    trimResult.keptMessages.filter(msg => msg.type !== 'image'),
     isMultimodalEnabled,
   );
 
@@ -176,16 +253,6 @@ const prepareCompletion = async ({
       return msg;
     });
   }
-
-  // Talent-contributed system-prompt fragments (e.g. search grounding). Kept on
-  // the initial messages array so they persist across every follow-up tool turn.
-  const sessionToolNames = (
-    (sessionCompletionSettings?.tools as ToolDefinition[] | undefined) ?? []
-  ).map(tool => tool.function?.name ?? '');
-  const systemPromptFragments = collectSystemPromptFragments(sessionToolNames, {
-    now: new Date(),
-    maxToolTurns: DEFAULT_MAX_TURNS,
-  });
 
   const messages = assembleMessages(systemMessages, systemPromptFragments, [
     ...chatMessages,

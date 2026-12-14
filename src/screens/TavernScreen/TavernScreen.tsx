@@ -15,7 +15,6 @@ import {
   Text,
   TextInput,
 } from 'react-native-paper';
-import Clipboard from '@react-native-clipboard/clipboard';
 import {v4 as uuidv4} from 'uuid';
 
 import {useTheme} from '../../hooks';
@@ -33,8 +32,6 @@ import {TavernCardError} from '../../services/tavern/cardParser';
 import {tavernGreetings} from '../../services/tavern/prompt';
 import {
   TAVERN_COMPLETION_PRESET,
-  TAVERN_RECOMMENDED_MODEL,
-  TAVERN_RECOMMENDED_MODEL_FILE,
   type TavernCharacter,
   type TavernWorldBookEntry,
 } from '../../services/tavern/types';
@@ -104,7 +101,6 @@ export const TavernScreen = observer(({navigation}: any) => {
   const [personaDescription, setPersonaDescription] = useState(
     tavernStore.persona.description,
   );
-  const [copied, setCopied] = useState(false);
 
   const storedPersonaName = tavernStore.persona.name;
   const storedPersonaDescription = tavernStore.persona.description;
@@ -466,27 +462,6 @@ export const TavernScreen = observer(({navigation}: any) => {
         </Card.Content>
       </Card>
 
-      <Card style={styles.card}>
-        <Card.Title title={t.recommendedModel} />
-        <Card.Content>
-          <Text selectable style={styles.modelName}>
-            {TAVERN_RECOMMENDED_MODEL}
-          </Text>
-          <Text selectable style={styles.muted}>
-            {TAVERN_RECOMMENDED_MODEL_FILE}
-          </Text>
-          <Text style={styles.muted}>{t.recommendedModelHint}</Text>
-          <Button
-            mode="contained-tonal"
-            onPress={() => {
-              Clipboard.setString(TAVERN_RECOMMENDED_MODEL);
-              setCopied(true);
-            }}>
-            {copied ? t.copied : t.copyModelName}
-          </Button>
-        </Card.Content>
-      </Card>
-
       {tavernStore.characters.map(character => {
         const avatarUri = tavernAvatarUri(character);
         const badge =
@@ -601,7 +576,6 @@ const createStyles = (theme: any) =>
     characterTitle: {flex: 1},
     avatar: {width: 56, height: 56, borderRadius: 28},
     chipRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6},
-    modelName: {fontWeight: '600', marginBottom: 4},
     divider: {marginVertical: 20},
     switchRow: {
       flexDirection: 'row',

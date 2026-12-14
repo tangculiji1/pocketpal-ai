@@ -73,7 +73,3 @@ export const TAVERN_COMPLETION_PRESET = {
   enable_thinking: false,
   reasoning: {enabled: false},
 } as const;
-
-export const TAVERN_RECOMMENDED_MODEL = 'Qwen3.5-4B-Uncensored-GGUF';
-export const TAVERN_RECOMMENDED_MODEL_FILE =
-  'Qwen3.5-4B-Uncensored-Q5_K_M.gguf';
