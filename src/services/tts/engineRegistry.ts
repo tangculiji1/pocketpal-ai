@@ -1,3 +1,4 @@
+import {CloudEngine} from './engines/cloud';
 import {KittenEngine} from './engines/kitten';
 import {KokoroEngine} from './engines/kokoro';
 import {PhononEngine} from './engines/phonon';
@@ -10,6 +11,7 @@ const supertonicEngine = new SupertonicEngine();
 const kokoroEngine = new KokoroEngine();
 const kittenEngine = new KittenEngine();
 const phononEngine = new PhononEngine();
+const cloudEngine = new CloudEngine();
 
 const neuralEngines: Record<NeuralEngineId, NeuralEngine> = {
   kitten: kittenEngine,
@@ -20,6 +22,7 @@ const neuralEngines: Record<NeuralEngineId, NeuralEngine> = {
 
 const engines: Record<EngineId, Engine> = {
   ...neuralEngines,
+  cloud: cloudEngine,
   system: systemEngine,
 };
 
@@ -41,12 +44,13 @@ export const getNeuralEngine = (id: NeuralEngineId): NeuralEngine => {
 
 /**
  * All engines in the order they're rendered in the setup sheet:
- * Phonon, Kitten, Kokoro, Supertonic, System.
+ * Phonon, Kitten, Kokoro, Supertonic, Cloud, System.
  */
 export const getAllEngines = (): Engine[] => [
   phononEngine,
   kittenEngine,
   kokoroEngine,
   supertonicEngine,
+  cloudEngine,
   systemEngine,
 ];

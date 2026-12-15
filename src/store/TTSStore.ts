@@ -11,6 +11,7 @@ import type {
 } from '@pocketpalai/react-native-speech';
 
 import {
+  cloudTtsSettings,
   ensureVoiceFile,
   getEngine,
   getNeuralEngine,
@@ -297,6 +298,7 @@ export class TTSStore {
       if (
         this.currentVoice != null &&
         this.currentVoice.engine !== 'system' &&
+        this.currentVoice.engine !== 'cloud' &&
         this.getDownloadState(this.currentVoice.engine as NeuralEngineId) !==
           'ready'
       ) {
@@ -360,6 +362,7 @@ export class TTSStore {
         const voice = this.currentVoice;
         return voice &&
           voice.engine !== 'system' &&
+          voice.engine !== 'cloud' &&
           this.getDownloadState(voice.engine) === 'ready'
           ? `${voice.engine}:${voice.id}`
           : null;
@@ -737,6 +740,12 @@ export class TTSStore {
       }
     } catch (err) {
       console.warn('[TTSStore] play failed:', err);
+      if (voice.engine === 'cloud') {
+        // Surface the server's message in the voice settings sheet.
+        cloudTtsSettings.setLastError(
+          err instanceof Error ? err.message : String(err),
+        );
+      }
       if (voice.engine === 'phonon') {
         this.refreshAfterPhononFailure();
       }
@@ -786,6 +795,11 @@ export class TTSStore {
       }
     } catch (err) {
       console.warn('[TTSStore] preview failed:', err);
+      if (voice.engine === 'cloud') {
+        cloudTtsSettings.setLastError(
+          err instanceof Error ? err.message : String(err),
+        );
+      }
       if (voice.engine === 'phonon') {
         this.refreshAfterPhononFailure();
       }
@@ -1024,6 +1038,11 @@ export class TTSStore {
         .finalize()
         .catch(err => {
           console.warn('[TTSStore] finalize failed:', err);
+          if (this.currentVoice?.engine === 'cloud') {
+            cloudTtsSettings.setLastError(
+              err instanceof Error ? err.message : String(err),
+            );
+          }
           vtrace('tts.finalize.fail', {err: String(err)});
           if (isVoiceReply) {
             runInAction(() => {

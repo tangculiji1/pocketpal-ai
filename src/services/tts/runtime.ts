@@ -121,8 +121,9 @@ class TTSRuntime {
     if (prev === null) {
       return;
     }
-    // System engine doesn't hold neural resources — nothing to release.
-    if (prev !== 'system') {
+    // System and cloud engines don't hold neural resources — nothing
+    // to release.
+    if (prev !== 'system' && prev !== 'cloud') {
       try {
         await Speech.release();
       } catch (err) {

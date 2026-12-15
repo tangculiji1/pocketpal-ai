@@ -1,5 +1,6 @@
 import {TTS_ENGINE_RUNTIME_BYTES} from '../constants';
 import {getAllEngines, getEngine, getNeuralEngine} from '../engineRegistry';
+import {CloudEngine} from '../engines/cloud';
 import {KittenEngine} from '../engines/kitten';
 import {KokoroEngine} from '../engines/kokoro';
 import {PhononEngine} from '../engines/phonon';
@@ -37,14 +38,21 @@ describe('engineRegistry', () => {
     expect(engine.id).toBe('phonon');
   });
 
-  it('getAllEngines returns the five engines in setup-sheet order: phonon, kitten, kokoro, supertonic, system', () => {
+  it('returns the Cloud engine for id "cloud"', () => {
+    const engine = getEngine('cloud');
+    expect(engine).toBeInstanceOf(CloudEngine);
+    expect(engine.id).toBe('cloud');
+  });
+
+  it('getAllEngines returns the six engines in setup-sheet order: phonon, kitten, kokoro, supertonic, cloud, system', () => {
     const all = getAllEngines();
-    expect(all).toHaveLength(5);
+    expect(all).toHaveLength(6);
     expect(all.map(e => e.id)).toEqual([
       'phonon',
       'kitten',
       'kokoro',
       'supertonic',
+      'cloud',
       'system',
     ]);
   });
@@ -58,6 +66,9 @@ describe('engineRegistry', () => {
   it('getNeuralEngine throws for an unknown or non-neural id', () => {
     expect(() => getNeuralEngine('system' as any)).toThrow(
       /Unknown neural engine id: system/,
+    );
+    expect(() => getNeuralEngine('cloud' as any)).toThrow(
+      /Unknown neural engine id: cloud/,
     );
     expect(() => getNeuralEngine('nope' as any)).toThrow(
       /Unknown neural engine id: nope/,

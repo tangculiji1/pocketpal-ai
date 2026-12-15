@@ -147,6 +147,34 @@ export const createStyles = (theme: Theme) =>
       marginBottom: 12,
     },
 
+    // Cloud engine settings form (used by CloudEngineGroup)
+    cloudField: {
+      marginBottom: 10,
+    },
+    cloudFieldHint: {
+      color: theme.colors.onSurfaceVariant,
+      fontSize: 12,
+      lineHeight: 16,
+      opacity: 0.7,
+      marginTop: -4,
+      marginBottom: 12,
+    },
+    cloudButtonRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 12,
+    },
+    cloudSpeedLabel: {
+      color: theme.colors.onSurfaceVariant,
+      fontSize: 12.5,
+      fontWeight: '600',
+      marginBottom: 6,
+    },
+    cloudSpeedRow: {
+      marginBottom: 12,
+    },
+
     // Hero row (used by HeroRow)
     heroRow: {
       padding: 14,

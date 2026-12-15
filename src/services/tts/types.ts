@@ -11,10 +11,20 @@ import type {
  * rest of the app doesn't touch that package directly.
  */
 
-export type EngineId = 'kitten' | 'kokoro' | 'supertonic' | 'phonon' | 'system';
+export type EngineId =
+  | 'kitten'
+  | 'kokoro'
+  | 'supertonic'
+  | 'phonon'
+  | 'cloud'
+  | 'system';
 
-/** Engines whose model files the app downloads and manages. */
-export type NeuralEngineId = Exclude<EngineId, 'system'>;
+/**
+ * Engines whose model files the app downloads and manages. Explicit
+ * union (not Exclude<EngineId, 'system'>) so the cloud engine, which
+ * downloads nothing, is not mistaken for a neural engine.
+ */
+export type NeuralEngineId = 'kitten' | 'kokoro' | 'supertonic' | 'phonon';
 
 /**
  * Discrete set of diffusion-step counts exposed in the Supertonic UI.

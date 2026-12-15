@@ -23,6 +23,7 @@ const engineChipKey = {
   kokoro: 'engineChipKokoro',
   supertonic: 'engineChipSupertonic',
   phonon: 'engineChipPhonon',
+  cloud: 'engineChipCloud',
   system: 'engineChipSystem',
 } as const satisfies Record<EngineId, string>;
 

@@ -2,12 +2,16 @@ import React from 'react';
 import {Image, View, StyleSheet} from 'react-native';
 import Svg, {Circle, Rect} from 'react-native-svg';
 
+import {CloudIcon} from '../../assets/icons';
 import {useTheme} from '../../hooks';
 import type {EngineId} from '../../services/tts';
 
 import {createStyles} from './styles';
 
-const LOGO_SOURCES: Record<Exclude<EngineId, 'system' | 'phonon'>, number> = {
+const LOGO_SOURCES: Record<
+  Exclude<EngineId, 'system' | 'phonon' | 'cloud'>,
+  number
+> = {
   kitten: require('../../assets/images/engines/kitten.png'),
   kokoro: require('../../assets/images/engines/kokoro.png'),
   supertonic: require('../../assets/images/engines/supertonic.png'),
@@ -18,6 +22,7 @@ const BRAND_BG: Record<EngineId, string> = {
   kokoro: '#17151F',
   supertonic: '#1E4DF6',
   phonon: '#0E9F8E',
+  cloud: '#E05299',
   system: '#F1F2F5',
 };
 
@@ -109,6 +114,12 @@ export const EngineLogo: React.FC<EngineLogoProps> = ({
         ]}>
         {engineId === 'phonon' ? (
           <PhononGlyph size={inner} />
+        ) : engineId === 'cloud' ? (
+          <CloudIcon
+            width={inner * 0.62}
+            height={inner * 0.62}
+            stroke="#FFFFFF"
+          />
         ) : (
           <Image
             source={LOGO_SOURCES[engineId]}

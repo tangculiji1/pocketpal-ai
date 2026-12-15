@@ -30,6 +30,8 @@ if (
 import {Sheet} from '../Sheet';
 import {useTheme} from '../../hooks';
 import {
+  CLOUD_VOICES,
+  cloudTtsSettings,
   KITTEN_VOICES,
   KOKORO_VOICES,
   SUPERTONIC_VOICES,
@@ -51,6 +53,7 @@ import {ttsStore} from '../../store';
 import {L10nContext} from '../../utils';
 
 import {AutoSpeakRow} from './AutoSpeakRow';
+import {CloudEngineGroup} from './CloudEngineGroup';
 import {createStyles} from './styles';
 import {EngineLogo} from './EngineLogo';
 import {ENGINE_META} from './engineMeta';
@@ -67,6 +70,7 @@ const ENGINE_ORDER: EngineId[] = [
   'kitten',
   'kokoro',
   'supertonic',
+  'cloud',
   'system',
 ];
 
@@ -80,6 +84,8 @@ const engineTitle = (engineId: EngineId, l: L10n): string => {
       return l.voiceAndSpeech.engineChipSupertonic;
     case 'phonon':
       return l.voiceAndSpeech.engineChipPhonon;
+    case 'cloud':
+      return l.voiceAndSpeech.engineCloudTitle;
     case 'system':
       return Platform.OS === 'ios'
         ? l.voiceAndSpeech.engineSystemTitleIos
@@ -97,6 +103,8 @@ const engineTagline = (engineId: EngineId, l: L10n): string => {
       return l.voiceAndSpeech.engineSupertonicTagline;
     case 'phonon':
       return l.voiceAndSpeech.enginePhononTagline;
+    case 'cloud':
+      return l.voiceAndSpeech.engineCloudTagline;
     case 'system':
       return l.voiceAndSpeech.engineSystemTagline;
   }
@@ -112,6 +120,8 @@ const engineTierLabel = (engineId: EngineId, l: L10n): string => {
       return l.voiceAndSpeech.engineTierFastestStart;
     case 'phonon':
       return l.voiceAndSpeech.engineTierNatural;
+    case 'cloud':
+      return l.voiceAndSpeech.engineTierCloud;
     case 'system':
       return l.voiceAndSpeech.engineSystemTier;
   }
@@ -212,7 +222,7 @@ const isLowDiskFor = (engineId: NeuralEngineId): boolean => {
 };
 
 const isEngineReady = (engineId: EngineId): boolean => {
-  if (engineId === 'system') {
+  if (engineId === 'system' || engineId === 'cloud') {
     return true;
   }
   return neuralStateFor(engineId) === 'ready';
@@ -223,6 +233,7 @@ const VOICES_BY_ENGINE: Record<EngineId, Voice[]> = {
   kokoro: KOKORO_VOICES,
   supertonic: SUPERTONIC_VOICES,
   phonon: PHONON_VOICES,
+  cloud: CLOUD_VOICES,
   system: [], // populated async via SystemEngine
 };
 
@@ -271,6 +282,10 @@ export const VoicePickerView: React.FC = observer(() => {
   };
 
   useEffect(() => {
+    cloudTtsSettings.load().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     let latestRead = 0;
     let mounted = true;
     const readSystemVoices = () => {
@@ -297,19 +312,37 @@ export const VoicePickerView: React.FC = observer(() => {
     };
   }, [l10n]);
 
+  const customCloudVoice = cloudTtsSettings.customVoice.trim();
   const voicesByEngine = useMemo(() => {
+    const cloud =
+      customCloudVoice && !CLOUD_VOICES.some(v => v.id === customCloudVoice)
+        ? [
+            ...CLOUD_VOICES,
+            {
+              id: customCloudVoice,
+              name: customCloudVoice,
+              engine: 'cloud' as const,
+            },
+          ]
+        : CLOUD_VOICES;
     return {
       ...VOICES_BY_ENGINE,
+      cloud,
       system: systemCatalog.voices,
     };
-  }, [systemCatalog]);
+  }, [systemCatalog, customCloudVoice]);
 
   const selectedKey = ttsStore.currentVoice
     ? `${ttsStore.currentVoice.engine}:${ttsStore.currentVoice.id}`
     : null;
 
   const handleSelect = (voice: Voice) => {
+    if (voice.engine === 'cloud' && !cloudTtsSettings.isConfigured) {
+      cloudTtsSettings.setLastError(l10n.voiceAndSpeech.cloudNotConfigured);
+      return;
+    }
     ttsStore.setCurrentVoice({
+      ...(voice.engine === 'cloud' ? {requiresNetwork: true} : {}),
       id: voice.id,
       name: voice.name,
       engine: voice.engine,
@@ -324,6 +357,10 @@ export const VoicePickerView: React.FC = observer(() => {
       ttsStore.stop().catch(err => {
         console.warn('[VoicePickerView] stop failed:', err);
       });
+      return;
+    }
+    if (voice.engine === 'cloud' && !cloudTtsSettings.isConfigured) {
+      cloudTtsSettings.setLastError(l10n.voiceAndSpeech.cloudNotConfigured);
       return;
     }
     ttsStore.preview(voice).catch(err => {
@@ -507,7 +544,7 @@ export const VoicePickerView: React.FC = observer(() => {
   const renderEngineGroup = (engineId: EngineId) => {
     const meta = ENGINE_META[engineId];
     const voices = voicesByEngine[engineId];
-    const isNeural = engineId !== 'system';
+    const isNeural = engineId !== 'system' && engineId !== 'cloud';
     const state: DownloadState = isNeural
       ? neuralStateFor(engineId as NeuralEngineId)
       : 'ready';
@@ -528,9 +565,13 @@ export const VoicePickerView: React.FC = observer(() => {
           sizeMb: meta.sizeMb,
           ramMb: ramRounded,
         })
-      : voices.length
-        ? t(l10n.voiceAndSpeech.engineSystemSpecsLine, {voices: voices.length})
-        : '';
+      : engineId === 'cloud'
+        ? t(l10n.voiceAndSpeech.engineCloudSpecsLine, {voices: voices.length})
+        : voices.length
+          ? t(l10n.voiceAndSpeech.engineSystemSpecsLine, {
+              voices: voices.length,
+            })
+          : '';
 
     const ringProgress =
       isNeural && state === 'downloading'
@@ -594,7 +635,9 @@ export const VoicePickerView: React.FC = observer(() => {
             </View>
           </View>
         </TouchableRipple>
-        {isExpanded && engineId === 'system' ? (
+        {isExpanded && engineId === 'cloud' ? (
+          <CloudEngineGroup voices={voices} renderVoiceRow={renderVoiceRow} />
+        ) : isExpanded && engineId === 'system' ? (
           <SystemVoiceGroup
             voices={voices}
             phoneLocale={systemCatalog.phoneLocale}

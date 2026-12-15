@@ -63,6 +63,14 @@ export const ENGINE_META: Record<EngineId, EngineMeta> = {
     gradientFrom: 'rgba(14, 159, 142, 0.14)',
     gradientTo: 'rgba(14, 159, 142, 0.02)',
   },
+  cloud: {
+    sizeMb: 0,
+    ramMb: 0,
+    voices: 11,
+    accent: '#E05299',
+    gradientFrom: 'rgba(224, 82, 153, 0.14)',
+    gradientTo: 'rgba(224, 82, 153, 0.02)',
+  },
   system: {
     sizeMb: 0,
     ramMb: 0,

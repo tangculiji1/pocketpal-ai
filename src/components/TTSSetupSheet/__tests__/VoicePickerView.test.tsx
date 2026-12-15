@@ -637,6 +637,7 @@ describe('VoicePickerView', () => {
         'tts-engine-group-kitten',
         'tts-engine-group-kokoro',
         'tts-engine-group-supertonic',
+        'tts-engine-group-cloud',
         'tts-engine-group-system',
       ]);
       fireEvent.press(getByTestId('tts-engine-group-toggle-phonon'));
@@ -655,6 +656,7 @@ describe('VoicePickerView', () => {
         'tts-engine-group-kitten',
         'tts-engine-group-kokoro',
         'tts-engine-group-supertonic',
+        'tts-engine-group-cloud',
         'tts-engine-group-system',
       ]);
 

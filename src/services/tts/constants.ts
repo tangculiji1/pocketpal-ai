@@ -24,6 +24,8 @@ export const TTS_ENGINE_RUNTIME_BYTES = {
   kokoro: Platform.OS === 'android' ? 350_000_000 : 500_000_000,
   kitten: 200_000_000,
   phonon: 200 * 1024 * 1024,
+  // Cloud synthesis runs on the server; playback buffers are tiny.
+  cloud: null,
   system: null,
 } satisfies Record<EngineId, number | null>;
 
