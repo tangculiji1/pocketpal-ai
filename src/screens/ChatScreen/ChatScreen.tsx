@@ -16,6 +16,9 @@ import {
   VoiceTeaser,
 } from '../../components';
 import {PalSheet} from '../../components/PalsSheets';
+import {ImageGenSheet} from '../../components/ImageGenSheet/ImageGenSheet';
+import {FAB} from 'react-native-paper';
+import {Platform} from 'react-native';
 
 import {useChatSession, useVoiceMode} from '../../hooks';
 import {usePendingMessage} from '../../hooks/useDeepLinking';
@@ -75,6 +78,7 @@ export const ChatScreen: React.FC = observer(() => {
 
   // State for pal sheet
   const [isPalSheetVisible, setIsPalSheetVisible] = useState(false);
+  const [isImageGenVisible, setIsImageGenVisible] = useState(false);
 
   // State for model error report sheet
   const [isErrorReportVisible, setIsErrorReportVisible] = useState(false);
@@ -381,6 +385,18 @@ export const ChatScreen: React.FC = observer(() => {
         isVisible={isErrorReportVisible}
         onClose={handleCloseErrorReport}
         error={errorToReport}
+      />
+      {Platform.OS === 'ios' && (
+        <FAB
+          icon="image"
+          label="生图"
+          style={{position: 'absolute', right: 16, bottom: 96}}
+          onPress={() => setIsImageGenVisible(true)}
+        />
+      )}
+      <ImageGenSheet
+        visible={isImageGenVisible}
+        onDismiss={() => setIsImageGenVisible(false)}
       />
       {activePal && (
         <PalSheet

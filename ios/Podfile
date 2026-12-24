@@ -181,6 +181,7 @@ target 'PocketPal' do
 
   # Mustache template rendering for iOS Shortcuts
   pod 'GRMustache.swift'
+  pod 'SSZipArchive'
 
   # Remove once download.onnxruntime.ai serves this archive again with the same sha256.
   pod 'onnxruntime-c', :podspec => 'onnxruntime-c.podspec.json'

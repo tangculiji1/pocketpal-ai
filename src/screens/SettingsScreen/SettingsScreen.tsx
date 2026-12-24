@@ -50,6 +50,7 @@ import {AuthSheet} from '../../components/PalsHub';
 import {AccountCard} from './AccountCard';
 import {LocalApiServerCard} from './LocalApiServerCard';
 import {McpConnectorsCard} from './McpConnectorsCard';
+import {ImageGenCard} from './ImageGenCard';
 import {PurchasesCard} from './PurchasesCard';
 
 import {useTheme} from '../../hooks';
@@ -1561,6 +1562,7 @@ export const SettingsScreen: React.FC = observer(() => {
           </Card>
 
           <McpConnectorsCard />
+          <ImageGenCard />
 
           {/* API Settings */}
           <Card elevation={0} style={styles.card}>
