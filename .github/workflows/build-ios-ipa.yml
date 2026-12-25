@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build-ios-ipa:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     env:
       NODE_OPTIONS: '--max-old-space-size=8192'
       PLUS_STORE_GATE: 'false'
@@ -33,7 +33,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: node_modules
-          key: ${{ runner.os }}-node-${{ hashFiles('yarn.lock', 'patches/**') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-node-${{ hashFiles('yarn.lock', 'patches/**') }}
 
       - name: Install Yarn
         run: npm install -g yarn@1.22.22
