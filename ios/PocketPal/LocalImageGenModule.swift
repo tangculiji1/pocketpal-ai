@@ -29,6 +29,10 @@ class LocalImageGenModule: NSObject {
     resolve(["ready": ready, "sizeBytes": size, "path": resourcesDir.path])
   }
 
+  // Expected size of DreamShaper-8_palettized_split_einsum_v2_compiled.zip
+  // (verified against Hugging Face X-Linked-Size / Content-Range).
+  private static let expectedZipBytes: Int64 = 916_258_175
+
   @objc func downloadModel(_ urlString: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
     guard let url = URL(string: urlString) else { reject("bad_url", "Invalid model URL", nil); return }
     DispatchQueue.global(qos: .userInitiated).async {
@@ -36,22 +40,132 @@ class LocalImageGenModule: NSObject {
         let fm = FileManager.default
         try fm.createDirectory(at: self.modelDir, withIntermediateDirectories: true)
         let zipURL = self.modelDir.appendingPathComponent("model.zip")
-        let data = try Data(contentsOf: url)
-        try data.write(to: zipURL)
-        if fm.fileExists(atPath: self.resourcesDir.path) { try fm.removeItem(at: self.resourcesDir) }
-        let ok = SSZipArchive.unzipFile(atPath: zipURL.path, toDestination: self.modelDir.path)
-        try? fm.removeItem(at: zipURL)
-        guard ok else { throw NSError(domain: "LocalImageGen", code: 2, userInfo: [NSLocalizedDescriptionKey: "Unzip failed"]) }
-        // Some zips nest Resources/Resources
-        let nested = self.resourcesDir.appendingPathComponent("Resources", isDirectory: true)
-        if fm.fileExists(atPath: nested.appendingPathComponent("Unet.mlmodelc").path) {
-          for item in try fm.contentsOfDirectory(atPath: nested.path) {
-            try fm.moveItem(at: nested.appendingPathComponent(item), to: self.resourcesDir.appendingPathComponent(item))
-          }
-          try? fm.removeItem(at: nested)
+        // Primary URL first, then the hf-mirror host as a fallback.
+        var candidates = [url]
+        if var comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           comps.host == "huggingface.co" {
+          comps.host = "hf-mirror.com"
+          if let mirror = comps.url { candidates.append(mirror) }
         }
+        var lastError: Error?
+        var downloaded = false
+        for candidate in candidates where !downloaded {
+          for attempt in 1...4 where !downloaded {
+            do {
+              try self.downloadZip(from: candidate, to: zipURL)
+              try self.validateZip(at: zipURL)
+              downloaded = true
+            } catch {
+              lastError = error
+              if attempt < 4 { Thread.sleep(forTimeInterval: Double(attempt) * 2) }
+            }
+          }
+          if !downloaded { try? fm.removeItem(at: self.resumeDataURL) }
+        }
+        guard downloaded else {
+          throw NSError(domain: "LocalImageGen", code: 3, userInfo: [NSLocalizedDescriptionKey:
+            "Model download failed: \(lastError?.localizedDescription ?? "unknown error"). Check Wi-Fi/VPN and tap Download again; partial progress is kept for resume."])
+        }
+        // Unzip into a staging dir first so a bad archive never wipes a
+        // previously working model.
+        let staging = self.modelDir.appendingPathComponent("staging", isDirectory: true)
+        try? fm.removeItem(at: staging)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        var unzipError: NSError?
+        let ok = SSZipArchive.unzipFile(atPath: zipURL.path, toDestination: staging.path, overwrite: true, password: nil, error: &unzipError, delegate: nil)
+        guard ok else {
+          throw NSError(domain: "LocalImageGen", code: 2, userInfo: [NSLocalizedDescriptionKey:
+            "Unzip failed: \(unzipError?.localizedDescription ?? "archive could not be extracted"). Delete the model and download again."])
+        }
+        // Zip root is Resources/…; tolerate a nested Resources/Resources.
+        var extracted = staging.appendingPathComponent("Resources", isDirectory: true)
+        let nested = extracted.appendingPathComponent("Resources", isDirectory: true)
+        if fm.fileExists(atPath: nested.appendingPathComponent("Unet.mlmodelc").path) {
+          extracted = nested
+        }
+        guard fm.fileExists(atPath: extracted.appendingPathComponent("Unet.mlmodelc").path) else {
+          throw NSError(domain: "LocalImageGen", code: 4, userInfo: [NSLocalizedDescriptionKey:
+            "Downloaded archive did not contain Resources/Unet.mlmodelc. Delete the model and download again."])
+        }
+        if fm.fileExists(atPath: self.resourcesDir.path) { try fm.removeItem(at: self.resourcesDir) }
+        try fm.moveItem(at: extracted, to: self.resourcesDir)
+        try? fm.removeItem(at: staging)
+        try? fm.removeItem(at: zipURL)
+        try? fm.removeItem(at: self.resumeDataURL)
         resolve(["ready": fm.fileExists(atPath: self.resourcesDir.appendingPathComponent("Unet.mlmodelc").path)])
       } catch { reject("download_failed", error.localizedDescription, error) }
+    }
+  }
+
+  private var resumeDataURL: URL { modelDir.appendingPathComponent("model.resume") }
+
+  /// Streams the ~916 MB archive to disk with URLSession (never loads it
+  /// into memory), resuming from saved resume data when available.
+  private func downloadZip(from url: URL, to zipURL: URL) throws {
+    let config = URLSessionConfiguration.default
+    config.timeoutIntervalForRequest = 60
+    config.timeoutIntervalForResource = 3600
+    config.waitsForConnectivity = true
+    let session = URLSession(configuration: config)
+    defer { session.finishTasksAndInvalidate() }
+    let semaphore = DispatchSemaphore(value: 0)
+    var resultError: Error?
+    let completion: (URL?, URLResponse?, Error?) -> Void = { [weak self] tempURL, response, error in
+      defer { semaphore.signal() }
+      guard let self else { return }
+      if let error {
+        // Keep resume data so the next attempt / app launch continues
+        // instead of restarting the 916 MB download from zero.
+        if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
+          try? resume.write(to: self.resumeDataURL)
+        }
+        resultError = error
+        return
+      }
+      if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+        resultError = NSError(domain: "LocalImageGen", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Server returned HTTP \(http.statusCode)"])
+        return
+      }
+      guard let tempURL else {
+        resultError = NSError(domain: "LocalImageGen", code: 5, userInfo: [NSLocalizedDescriptionKey: "Download finished without a file"])
+        return
+      }
+      do {
+        let fm = FileManager.default
+        try? fm.removeItem(at: zipURL)
+        try fm.moveItem(at: tempURL, to: zipURL)
+        try? fm.removeItem(at: self.resumeDataURL)
+      } catch { resultError = error }
+    }
+    let task: URLSessionDownloadTask
+    if let resume = try? Data(contentsOf: resumeDataURL), !resume.isEmpty {
+      task = session.downloadTask(withResumeData: resume, completionHandler: completion)
+    } else {
+      var request = URLRequest(url: url)
+      request.setValue("SeeAi/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+      task = session.downloadTask(with: request, completionHandler: completion)
+    }
+    task.resume()
+    semaphore.wait()
+    if let resultError { throw resultError }
+  }
+
+  private func validateZip(at zipURL: URL) throws {
+    let fm = FileManager.default
+    let size = Int64((try? fm.attributesOfItem(atPath: zipURL.path)[.size] as? NSNumber)?.int64Value ?? 0)
+    guard size == Self.expectedZipBytes else {
+      try? fm.removeItem(at: zipURL)
+      try? fm.removeItem(at: resumeDataURL)
+      throw NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
+        "Downloaded file is incomplete (\(size) of \(Self.expectedZipBytes) bytes)"])
+    }
+    let handle = try FileHandle(forReadingFrom: zipURL)
+    defer { try? handle.close() }
+    let magic = handle.readData(ofLength: 4)
+    guard magic == Data([0x50, 0x4B, 0x03, 0x04]) else {
+      try? fm.removeItem(at: zipURL)
+      throw NSError(domain: "LocalImageGen", code: 7, userInfo: [NSLocalizedDescriptionKey:
+        "Downloaded file is not a zip archive (the server may have returned an error page)"])
     }
   }
 
