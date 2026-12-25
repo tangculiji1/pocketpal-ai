@@ -55,10 +55,15 @@ class LocalImageGenModule: NSObject {
               downloaded = true
             } catch {
               lastError = error
-              if attempt < 4 { Thread.sleep(forTimeInterval: Double(attempt) * 2) }
+              // 401/403 means a stale signed CDN link: reissue immediately
+              // against the original resolve URL (fresh redirect/signature),
+              // keeping the partial file for a manual Range resume.
+              let code = (error as NSError).code
+              if attempt < 4 && code != 401 && code != 403 {
+                Thread.sleep(forTimeInterval: Double(attempt) * 2)
+              }
             }
           }
-          if !downloaded { try? fm.removeItem(at: self.resumeDataURL) }
         }
         guard downloaded else {
           throw NSError(domain: "LocalImageGen", code: 3, userInfo: [NSLocalizedDescriptionKey:
@@ -89,63 +94,83 @@ class LocalImageGenModule: NSObject {
         try fm.moveItem(at: extracted, to: self.resourcesDir)
         try? fm.removeItem(at: staging)
         try? fm.removeItem(at: zipURL)
+        try? fm.removeItem(at: self.partialURL)
         try? fm.removeItem(at: self.resumeDataURL)
+        try? fm.removeItem(at: self.resumeTimestampURL)
         resolve(["ready": fm.fileExists(atPath: self.resourcesDir.appendingPathComponent("Unet.mlmodelc").path)])
       } catch { reject("download_failed", error.localizedDescription, error) }
     }
   }
 
   private var resumeDataURL: URL { modelDir.appendingPathComponent("model.resume") }
+  private var resumeTimestampURL: URL { modelDir.appendingPathComponent("model.resume.time") }
+  private var partialURL: URL { modelDir.appendingPathComponent("model.zip.partial") }
 
-  /// Streams the ~916 MB archive to disk with URLSession (never loads it
-  /// into memory), resuming from saved resume data when available.
+  /// Legacy URLSession resume data embeds the signed Hugging Face CDN URL,
+  /// which expires after ~1 hour; resuming with it then fails with HTTP 403
+  /// forever because the original resolve URL is never retried. Discard it
+  /// (anything older than 45 minutes, or with no recorded timestamp, is
+  /// certainly stale) and resume manually instead: keep the partial bytes
+  /// on disk and send a Range request to the original resolve URL, which
+  /// redirects to a freshly signed CDN link every time.
+  private func discardLegacyResumeData() {
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: resumeDataURL.path) else { return }
+    let savedAt = (try? String(contentsOf: resumeTimestampURL, encoding: .utf8))
+      .flatMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    let age = savedAt.map { Date().timeIntervalSince1970 - $0 } ?? .infinity
+    // Fresh or stale, the embedded signed URL is never reused again.
+    _ = age > 45 * 60
+    try? fm.removeItem(at: resumeDataURL)
+    try? fm.removeItem(at: resumeTimestampURL)
+  }
+
+  private func fileSize(at url: URL) -> Int64 {
+    Int64((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0)
+  }
+
+  /// Streams the ~916 MB archive to a partial file on disk (never loads it
+  /// into memory). Always requests the original resolve URL so Hugging Face
+  /// issues a fresh signed CDN link; resumes with a manual Range header
+  /// from the partial file size and validates the 206 Content-Range.
   private func downloadZip(from url: URL, to zipURL: URL) throws {
+    discardLegacyResumeData()
+    let fm = FileManager.default
+    var offset = fileSize(at: partialURL)
+    if offset > Self.expectedZipBytes {
+      try? fm.removeItem(at: partialURL)
+      offset = 0
+    }
+    if offset == Self.expectedZipBytes {
+      try? fm.removeItem(at: zipURL)
+      try fm.moveItem(at: partialURL, to: zipURL)
+      return
+    }
+    var request = URLRequest(url: url)
+    request.setValue("SeeAi/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
+    if offset > 0 {
+      request.setValue("bytes=\(offset)-", forHTTPHeaderField: "Range")
+    }
     let config = URLSessionConfiguration.default
     config.timeoutIntervalForRequest = 60
     config.timeoutIntervalForResource = 3600
     config.waitsForConnectivity = true
-    let session = URLSession(configuration: config)
+    let delegate = PartialDownloadDelegate(
+      partialURL: partialURL, offset: offset, expectedBytes: Self.expectedZipBytes)
+    let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
-    let semaphore = DispatchSemaphore(value: 0)
-    var resultError: Error?
-    let completion: (URL?, URLResponse?, Error?) -> Void = { [weak self] tempURL, response, error in
-      defer { semaphore.signal() }
-      guard let self else { return }
-      if let error {
-        // Keep resume data so the next attempt / app launch continues
-        // instead of restarting the 916 MB download from zero.
-        if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-          try? resume.write(to: self.resumeDataURL)
-        }
-        resultError = error
-        return
-      }
-      if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-        resultError = NSError(domain: "LocalImageGen", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Server returned HTTP \(http.statusCode)"])
-        return
-      }
-      guard let tempURL else {
-        resultError = NSError(domain: "LocalImageGen", code: 5, userInfo: [NSLocalizedDescriptionKey: "Download finished without a file"])
-        return
-      }
-      do {
-        let fm = FileManager.default
-        try? fm.removeItem(at: zipURL)
-        try fm.moveItem(at: tempURL, to: zipURL)
-        try? fm.removeItem(at: self.resumeDataURL)
-      } catch { resultError = error }
+    session.dataTask(with: request).resume()
+    delegate.semaphore.wait()
+    if delegate.shouldDeletePartial { try? fm.removeItem(at: partialURL) }
+    if let error = delegate.resultError { throw error }
+    let size = fileSize(at: partialURL)
+    guard size == Self.expectedZipBytes else {
+      // Partial file is kept; the next attempt Range-resumes from here.
+      throw NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
+        "Downloaded file is incomplete (\(size) of \(Self.expectedZipBytes) bytes)"])
     }
-    let task: URLSessionDownloadTask
-    if let resume = try? Data(contentsOf: resumeDataURL), !resume.isEmpty {
-      task = session.downloadTask(withResumeData: resume, completionHandler: completion)
-    } else {
-      var request = URLRequest(url: url)
-      request.setValue("SeeAi/1.0 (iOS)", forHTTPHeaderField: "User-Agent")
-      task = session.downloadTask(with: request, completionHandler: completion)
-    }
-    task.resume()
-    semaphore.wait()
-    if let resultError { throw resultError }
+    try? fm.removeItem(at: zipURL)
+    try fm.moveItem(at: partialURL, to: zipURL)
   }
 
   private func validateZip(at zipURL: URL) throws {
@@ -153,7 +178,9 @@ class LocalImageGenModule: NSObject {
     let size = Int64((try? fm.attributesOfItem(atPath: zipURL.path)[.size] as? NSNumber)?.int64Value ?? 0)
     guard size == Self.expectedZipBytes else {
       try? fm.removeItem(at: zipURL)
+      try? fm.removeItem(at: partialURL)
       try? fm.removeItem(at: resumeDataURL)
+      try? fm.removeItem(at: resumeTimestampURL)
       throw NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
         "Downloaded file is incomplete (\(size) of \(Self.expectedZipBytes) bytes)"])
     }
@@ -162,6 +189,7 @@ class LocalImageGenModule: NSObject {
     let magic = handle.readData(ofLength: 4)
     guard magic == Data([0x50, 0x4B, 0x03, 0x04]) else {
       try? fm.removeItem(at: zipURL)
+      try? fm.removeItem(at: partialURL)
       throw NSError(domain: "LocalImageGen", code: 7, userInfo: [NSLocalizedDescriptionKey:
         "Downloaded file is not a zip archive (the server may have returned an error page)"])
     }
@@ -218,5 +246,126 @@ class LocalImageGenModule: NSObject {
       image.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
     }
     return scaled.cgImage
+  }
+}
+
+/// Appends a download response body to the partial file, validating the
+/// HTTP status and, for 206 responses, that Content-Range starts exactly
+/// at the partial size and totals the expected archive size. Any non-2xx
+/// (especially 401/403 from an expired signed link) fails immediately so
+/// the caller reissues against the original resolve URL; the partial
+/// bytes are kept for the next Range attempt.
+private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
+  let semaphore = DispatchSemaphore(value: 0)
+  private(set) var resultError: Error?
+  private(set) var shouldDeletePartial = false
+  private let partialURL: URL
+  private var offset: Int64
+  private let expectedBytes: Int64
+  private var handle: FileHandle?
+  private var finishedOK = false
+
+  init(partialURL: URL, offset: Int64, expectedBytes: Int64) {
+    self.partialURL = partialURL
+    self.offset = offset
+    self.expectedBytes = expectedBytes
+  }
+
+  private func fail(_ error: Error, deletePartial: Bool = false) {
+    if resultError == nil { resultError = error }
+    if deletePartial { shouldDeletePartial = true }
+  }
+
+  private func httpError(_ status: Int) -> Error {
+    NSError(domain: "LocalImageGen", code: status, userInfo: [NSLocalizedDescriptionKey:
+      "Server returned HTTP \(status)"])
+  }
+
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
+                  didReceive response: URLResponse,
+                  completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+    guard let http = response as? HTTPURLResponse else {
+      fail(NSError(domain: "LocalImageGen", code: 5, userInfo: [NSLocalizedDescriptionKey:
+        "Download finished without an HTTP response"]))
+      completionHandler(.cancel)
+      return
+    }
+    let fm = FileManager.default
+    switch http.statusCode {
+    case 200:
+      // Full body (fresh download, or the server ignored our Range):
+      // restart the partial file from zero and validate the length.
+      if response.expectedContentLength > 0 && response.expectedContentLength != expectedBytes {
+        fail(NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
+          "Server offered \(response.expectedContentLength) bytes, expected \(expectedBytes)"]),
+          deletePartial: true)
+        completionHandler(.cancel)
+        return
+      }
+      offset = 0
+      try? fm.removeItem(at: partialURL)
+      fm.createFile(atPath: partialURL.path, contents: nil)
+    case 206:
+      // Validate Content-Range: bytes <start>-<end>/<total>
+      let header = http.value(forHTTPHeaderField: "Content-Range") ?? ""
+      let halves = header.replacingOccurrences(of: "bytes ", with: "")
+        .split(separator: "/", maxSplits: 1)
+      let start = halves.first.flatMap { Int64($0.split(separator: "-").first ?? "") }
+      let total = halves.count == 2 ? Int64(halves[1]) : nil
+      guard start == offset, total == nil || total == expectedBytes else {
+        fail(NSError(domain: "LocalImageGen", code: 8, userInfo: [NSLocalizedDescriptionKey:
+          "Resume range mismatch (\(header)); partial download cleared, tap Download again"]),
+          deletePartial: true)
+        completionHandler(.cancel)
+        return
+      }
+      if !fm.fileExists(atPath: partialURL.path) {
+        fm.createFile(atPath: partialURL.path, contents: nil)
+      }
+    case 416:
+      // Range not satisfiable: complete only if we already hold it all.
+      if offset == expectedBytes {
+        finishedOK = true
+      } else {
+        fail(httpError(416), deletePartial: true)
+      }
+      completionHandler(.cancel)
+      return
+    default:
+      // Includes 401/403 from an expired signed CDN link. Fail now; the
+      // caller retries against the original resolve URL for a fresh link,
+      // keeping the partial file for Range resume.
+      fail(httpError(http.statusCode))
+      completionHandler(.cancel)
+      return
+    }
+    do {
+      handle = try FileHandle(forWritingTo: partialURL)
+      try handle?.seekToEnd()
+    } catch {
+      fail(error)
+      completionHandler(.cancel)
+      return
+    }
+    completionHandler(.allow)
+  }
+
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    handle?.write(data)
+    offset += Int64(data.count)
+    if offset > expectedBytes {
+      fail(NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
+        "Downloaded more than the expected \(expectedBytes) bytes"]), deletePartial: true)
+      dataTask.cancel()
+    }
+  }
+
+  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    try? handle?.close()
+    handle = nil
+    if resultError == nil && !finishedOK, let error {
+      resultError = error
+    }
+    semaphore.signal()
   }
 }

@@ -51,6 +51,16 @@ export const ImageGenCard = () => {
               {busy ? 'Downloading…' : 'Download'}
             </Button>
           )}
+          {!ready && (
+            <Button
+              disabled={busy}
+              onPress={async () => {
+                await deleteSdModel();
+                refresh();
+              }}>
+              清除未完成下载
+            </Button>
+          )}
           {ready && (
             <Button
               disabled={busy}
