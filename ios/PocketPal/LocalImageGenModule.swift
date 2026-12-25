@@ -70,7 +70,7 @@ class LocalImageGenModule: NSObject {
         try? fm.removeItem(at: staging)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         var unzipError: NSError?
-        let ok = SSZipArchive.unzipFile(atPath: zipURL.path, toDestination: staging.path, overwrite: true, password: nil, error: &unzipError, delegate: nil)
+        let ok = SSZipArchive.unzipFile(atPath: zipURL.path, toDestination: staging.path, preserveAttributes: true, overwrite: true, password: nil, error: &unzipError, delegate: nil)
         guard ok else {
           throw NSError(domain: "LocalImageGen", code: 2, userInfo: [NSLocalizedDescriptionKey:
             "Unzip failed: \(unzipError?.localizedDescription ?? "archive could not be extracted"). Delete the model and download again."])
