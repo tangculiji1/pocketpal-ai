@@ -2,10 +2,8 @@ import Foundation
 import React
 import UIKit
 import SSZipArchive
-#if canImport(StableDiffusion)
 import StableDiffusion
 import CoreML
-#endif
 
 @objc(LocalImageGenModule)
 class LocalImageGenModule: NSObject {
@@ -176,7 +174,6 @@ class LocalImageGenModule: NSObject {
 
   @objc func generate(_ prompt: String, negativePrompt: String, referencePath: String?, strength: Double, steps: Int, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
     DispatchQueue.global(qos: .userInitiated).async {
-      #if canImport(StableDiffusion)
       guard #available(iOS 17.0, *) else { reject("ios_version", "Local image generation needs iOS 17+", nil); return }
       do {
         let config = MLModelConfiguration()
@@ -190,7 +187,7 @@ class LocalImageGenModule: NSObject {
         cfg.seed = UInt32.random(in: 0..<UInt32.max)
         cfg.imageCount = 1
         cfg.disableSafety = true
-        cfg.schedulerType = .dpmSolverMultistepScheduler
+        cfg.schedulerType = StableDiffusionScheduler.dpmSolverMultistepScheduler
         if let referencePath, !referencePath.isEmpty {
           let path = referencePath.replacingOccurrences(of: "file://", with: "")
           if let img = UIImage(contentsOfFile: path), let cg = Self.square512(img) {
@@ -209,9 +206,6 @@ class LocalImageGenModule: NSObject {
         try data.write(to: out)
         resolve(["uri": out.absoluteString, "path": out.path, "width": 512, "height": 512, "size": data.count])
       } catch { reject("generate_failed", error.localizedDescription, error) }
-      #else
-      reject("unavailable", "StableDiffusion package not linked", nil)
-      #endif
     }
   }
 
