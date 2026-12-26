@@ -7,7 +7,7 @@ import CoreML
 
 @objc(LocalImageGenModule)
 class LocalImageGenModule: RCTEventEmitter {
-  @objc static func requiresMainQueueSetup() -> Bool { false }
+  @objc override static func requiresMainQueueSetup() -> Bool { false }
   private var hasListeners = false
   override func supportedEvents() -> [String]! { ["LocalImageGenDownloadProgress"] }
   override func startObserving() { hasListeners = true }
