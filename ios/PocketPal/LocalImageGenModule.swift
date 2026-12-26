@@ -6,8 +6,17 @@ import StableDiffusion
 import CoreML
 
 @objc(LocalImageGenModule)
-class LocalImageGenModule: NSObject {
+class LocalImageGenModule: RCTEventEmitter {
   @objc static func requiresMainQueueSetup() -> Bool { false }
+  private var hasListeners = false
+  override func supportedEvents() -> [String]! { ["LocalImageGenDownloadProgress"] }
+  override func startObserving() { hasListeners = true }
+  override func stopObserving() { hasListeners = false }
+  private func emitProgress(downloaded: Int64) {
+    guard hasListeners else { return }
+    sendEvent(withName: "LocalImageGenDownloadProgress", body: [
+      "downloadedBytes": downloaded, "totalBytes": Self.expectedZipBytes])
+  }
 
   private var modelDir: URL {
     FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -24,7 +33,7 @@ class LocalImageGenModule: NSObject {
         size += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
       }
     }
-    resolve(["ready": ready, "sizeBytes": size, "path": resourcesDir.path])
+    resolve(["ready": ready, "sizeBytes": size, "path": resourcesDir.path, "partialBytes": fileSize(at: partialURL), "totalBytes": Self.expectedZipBytes])
   }
 
   // Expected size of DreamShaper-8_palettized_split_einsum_v2_compiled.zip
@@ -155,8 +164,10 @@ class LocalImageGenModule: NSObject {
     config.timeoutIntervalForRequest = 60
     config.timeoutIntervalForResource = 3600
     config.waitsForConnectivity = true
+    emitProgress(downloaded: offset)
     let delegate = PartialDownloadDelegate(
-      partialURL: partialURL, offset: offset, expectedBytes: Self.expectedZipBytes)
+      partialURL: partialURL, offset: offset, expectedBytes: Self.expectedZipBytes,
+      onProgress: { [weak self] downloaded in self?.emitProgress(downloaded: downloaded) })
     let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
     defer { session.finishTasksAndInvalidate() }
     session.dataTask(with: request).resume()
@@ -264,11 +275,16 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
   private let expectedBytes: Int64
   private var handle: FileHandle?
   private var finishedOK = false
+  private let onProgress: (Int64) -> Void
+  private var lastReported: Int64 = -1
+  private var lastReportTime = Date.distantPast
 
-  init(partialURL: URL, offset: Int64, expectedBytes: Int64) {
+  init(partialURL: URL, offset: Int64, expectedBytes: Int64,
+       onProgress: @escaping (Int64) -> Void = { _ in }) {
     self.partialURL = partialURL
     self.offset = offset
     self.expectedBytes = expectedBytes
+    self.onProgress = onProgress
   }
 
   private func fail(_ error: Error, deletePartial: Bool = false) {
@@ -303,6 +319,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
         return
       }
       offset = 0
+      onProgress(0)
       try? fm.removeItem(at: partialURL)
       fm.createFile(atPath: partialURL.path, contents: nil)
     case 206:
@@ -353,6 +370,12 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
     handle?.write(data)
     offset += Int64(data.count)
+    // Throttle progress events to ~4/sec or every 4 MB.
+    if offset - lastReported >= 4_000_000 || Date().timeIntervalSince(lastReportTime) >= 0.25 {
+      lastReported = offset
+      lastReportTime = Date()
+      onProgress(offset)
+    }
     if offset > expectedBytes {
       fail(NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
         "Downloaded more than the expected \(expectedBytes) bytes"]), deletePartial: true)

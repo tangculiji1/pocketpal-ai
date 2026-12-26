@@ -12,11 +12,15 @@ export const ImageGenCard = () => {
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [downloaded, setDownloaded] = useState(0);
+  const [total, setTotal] = useState(916258175);
   const refresh = () =>
     sdModelStatus()
       .then(s => {
         setReady(s.ready);
         setSize(s.sizeBytes);
+        setDownloaded(s.partialBytes ?? 0);
+        if (s.totalBytes) setTotal(s.totalBytes);
       })
       .catch(() => {});
   useEffect(() => {
@@ -33,6 +37,11 @@ export const ImageGenCard = () => {
             ? `Downloaded (${(size / 1e9).toFixed(2)} GB). Use the 生图 button in chat. Needs iOS 17+.`
             : 'Not downloaded. ~916 MB, Wi-Fi recommended. Runs offline after download.'}
         </Text>
+        {!ready && downloaded > 0 && (
+          <Text>
+            {`已下载 ${(downloaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB (${Math.min(100, (downloaded / total) * 100).toFixed(1)}%)`}
+          </Text>
+        )}
         <View style={{flexDirection: 'row', marginTop: 8}}>
           {!ready && (
             <Button
@@ -41,7 +50,10 @@ export const ImageGenCard = () => {
               onPress={async () => {
                 setBusy(true);
                 try {
-                  await downloadSdModel();
+                  await downloadSdModel(p => {
+                    setDownloaded(p.downloadedBytes);
+                    setTotal(p.totalBytes);
+                  });
                 } catch (e: any) {
                   Alert.alert('Download failed', String(e?.message ?? e));
                 }
