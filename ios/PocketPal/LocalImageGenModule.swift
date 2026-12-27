@@ -41,7 +41,7 @@ class LocalImageGenModule: RCTEventEmitter {
   private static let expectedZipBytes: Int64 = 916_258_175
 
   @objc func downloadModel(_ urlString: String, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
-    guard let url = URL(string: urlString) else { reject("bad_url", "Invalid model URL", nil); return }
+    guard let url = URL(string: urlString) else { reject("bad_url", "模型下载地址不对", nil); return }
     DispatchQueue.global(qos: .userInitiated).async {
       do {
         let fm = FileManager.default
@@ -76,7 +76,7 @@ class LocalImageGenModule: RCTEventEmitter {
         }
         guard downloaded else {
           throw NSError(domain: "LocalImageGen", code: 3, userInfo: [NSLocalizedDescriptionKey:
-            "Model download failed: \(lastError?.localizedDescription ?? "unknown error"). Check Wi-Fi/VPN and tap Download again; partial progress is kept for resume."])
+            "模型下载失败：\(lastError?.localizedDescription ?? "未知错误")。检查一下 Wi-Fi 或节点，再点一次下载；已下载的部分会保留、接着下。"])
         }
         // Unzip into a staging dir first so a bad archive never wipes a
         // previously working model.
@@ -87,7 +87,7 @@ class LocalImageGenModule: RCTEventEmitter {
         let ok = SSZipArchive.unzipFile(atPath: zipURL.path, toDestination: staging.path, preserveAttributes: true, overwrite: true, password: nil, error: &unzipError, delegate: nil)
         guard ok else {
           throw NSError(domain: "LocalImageGen", code: 2, userInfo: [NSLocalizedDescriptionKey:
-            "Unzip failed: \(unzipError?.localizedDescription ?? "archive could not be extracted"). Delete the model and download again."])
+            "模型解压失败：\(unzipError?.localizedDescription ?? "压缩包打不开")。删掉模型重新下载一次。"])
         }
         // Zip root is Resources/…; tolerate a nested Resources/Resources.
         var extracted = staging.appendingPathComponent("Resources", isDirectory: true)
@@ -97,7 +97,7 @@ class LocalImageGenModule: RCTEventEmitter {
         }
         guard fm.fileExists(atPath: extracted.appendingPathComponent("Unet.mlmodelc").path) else {
           throw NSError(domain: "LocalImageGen", code: 4, userInfo: [NSLocalizedDescriptionKey:
-            "Downloaded archive did not contain Resources/Unet.mlmodelc. Delete the model and download again."])
+            "下载的模型包不完整（缺 Unet）。删掉模型重新下载一次。"])
         }
         if fm.fileExists(atPath: self.resourcesDir.path) { try fm.removeItem(at: self.resourcesDir) }
         try fm.moveItem(at: extracted, to: self.resourcesDir)
@@ -178,7 +178,7 @@ class LocalImageGenModule: RCTEventEmitter {
     guard size == Self.expectedZipBytes else {
       // Partial file is kept; the next attempt Range-resumes from here.
       throw NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
-        "Downloaded file is incomplete (\(size) of \(Self.expectedZipBytes) bytes)"])
+        "下载不完整（已下 \(size) / 共 \(Self.expectedZipBytes) 字节），再点下载会接着下。"])
     }
     try? fm.removeItem(at: zipURL)
     try fm.moveItem(at: partialURL, to: zipURL)
@@ -193,7 +193,7 @@ class LocalImageGenModule: RCTEventEmitter {
       try? fm.removeItem(at: resumeDataURL)
       try? fm.removeItem(at: resumeTimestampURL)
       throw NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
-        "Downloaded file is incomplete (\(size) of \(Self.expectedZipBytes) bytes)"])
+        "下载不完整（已下 \(size) / 共 \(Self.expectedZipBytes) 字节），再点下载会接着下。"])
     }
     let handle = try FileHandle(forReadingFrom: zipURL)
     defer { try? handle.close() }
@@ -202,7 +202,7 @@ class LocalImageGenModule: RCTEventEmitter {
       try? fm.removeItem(at: zipURL)
       try? fm.removeItem(at: partialURL)
       throw NSError(domain: "LocalImageGen", code: 7, userInfo: [NSLocalizedDescriptionKey:
-        "Downloaded file is not a zip archive (the server may have returned an error page)"])
+        "下载到的不是模型压缩包，服务器可能返回了错误页。换个网络再点下载。"])
     }
   }
 
@@ -213,7 +213,7 @@ class LocalImageGenModule: RCTEventEmitter {
 
   @objc func generate(_ prompt: String, negativePrompt: String, referencePath: String?, strength: Double, steps: Int, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
     DispatchQueue.global(qos: .userInitiated).async {
-      guard #available(iOS 17.0, *) else { reject("ios_version", "Local image generation needs iOS 17+", nil); return }
+      guard #available(iOS 17.0, *) else { reject("ios_version", "本地生图需要 iOS 17 或更新的系统", nil); return }
       do {
         let config = MLModelConfiguration()
         config.computeUnits = .cpuAndNeuralEngine
@@ -228,29 +228,67 @@ class LocalImageGenModule: RCTEventEmitter {
         cfg.disableSafety = true
         cfg.schedulerType = StableDiffusionScheduler.dpmSolverMultistepScheduler
         if let referencePath, !referencePath.isEmpty {
-          let path = referencePath.replacingOccurrences(of: "file://", with: "")
-          if let img = UIImage(contentsOfFile: path), let cg = Self.square512(img) {
-            cfg.startingImage = cg
-            cfg.strength = Float(max(0.05, min(0.95, strength)))
+          let encoderURL = self.resourcesDir.appendingPathComponent("VAEEncoder.mlmodelc")
+          guard FileManager.default.fileExists(atPath: encoderURL.path) else {
+            throw NSError(domain: "LocalImageGen", code: 10, userInfo: [NSLocalizedDescriptionKey:
+              "模型包里缺少参考图编码器（VAEEncoder），没法按参考图生成。可以先去掉参考图直接生成，或在设置里删除模型重新下载。"])
           }
+          let path = referencePath.replacingOccurrences(of: "file://", with: "")
+            .removingPercentEncoding ?? referencePath
+          guard let img = UIImage(contentsOfFile: path) else {
+            throw NSError(domain: "LocalImageGen", code: 11, userInfo: [NSLocalizedDescriptionKey:
+              "参考图读不出来，可能已被删除。重新选一张参考图，或去掉参考图直接生成。"])
+          }
+          guard let cg = Self.square512(img), cg.width == 512, cg.height == 512 else {
+            throw NSError(domain: "LocalImageGen", code: 12, userInfo: [NSLocalizedDescriptionKey:
+              "参考图处理成 512×512 失败。换一张参考图试试，或去掉参考图直接生成。"])
+          }
+          cfg.startingImage = cg
+          cfg.strength = Float(max(0.05, min(0.95, strength)))
         }
         let images = try pipeline.generateImages(configuration: cfg) { _ in true }
         pipeline.unloadResources()
         guard let cg = images.first ?? nil, let data = UIImage(cgImage: cg).pngData() else {
-          reject("no_image", "Generation returned no image", nil); return
+          reject("no_image", "生成完了但没出图，再点一次生成试试", nil); return
         }
         let outDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("generated-images", isDirectory: true)
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
         let out = outDir.appendingPathComponent("sd-\(Int(Date().timeIntervalSince1970)).png")
         try data.write(to: out)
         resolve(["uri": out.absoluteString, "path": out.path, "width": 512, "height": 512, "size": data.count])
-      } catch { reject("generate_failed", error.localizedDescription, error) }
+      } catch { reject("generate_failed", Self.chineseGenerateError(error), error) }
     }
+  }
+
+  /// Turns pipeline errors into plain Chinese with a concrete cause,
+  /// instead of surfacing raw codes like "Encoder.Error error 0".
+  private static func chineseGenerateError(_ error: Error) -> String {
+    if (error as NSError).domain == "LocalImageGen" {
+      return error.localizedDescription
+    }
+    let raw = String(describing: error)
+    if raw.contains("sampleInputShapeNotCorrect") || raw.contains("Encoder.Error") {
+      return "参考图尺寸不对：模型只接受 512×512 的参考图，这张图处理后尺寸对不上。去掉参考图能直接生成，或换一张参考图再试。"
+    }
+    if raw.contains("Decoder") {
+      return "图片生成到最后一步解码失败，可能是内存不够。关掉其他 App、重启 SeeAi 后再试一次。"
+    }
+    if raw.lowercased().contains("memory") || raw.contains("MLModelError") {
+      return "生成失败，可能是手机内存不够。关掉其他 App、重启 SeeAi 后再试一次。（原始错误：\(error.localizedDescription)）"
+    }
+    return "生成失败：\(error.localizedDescription)。可以去掉参考图再试，或重启 SeeAi 后重试。"
   }
 
   private static func square512(_ image: UIImage) -> CGImage? {
     let size = CGSize(width: 512, height: 512)
-    let renderer = UIGraphicsImageRenderer(size: size)
+    // UIGraphicsImageRenderer defaults to the screen scale (2x/3x), which
+    // would produce a 1024/1536px image. The VAE encoder only accepts
+    // exactly 512x512 pixels and throws Encoder.Error
+    // .sampleInputShapeNotCorrect otherwise, so force scale 1.
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    let renderer = UIGraphicsImageRenderer(size: size, format: format)
     let scaled = renderer.image { _ in
       let scale = max(size.width / image.size.width, size.height / image.size.height)
       let w = image.size.width * scale, h = image.size.height * scale
@@ -294,7 +332,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
 
   private func httpError(_ status: Int) -> Error {
     NSError(domain: "LocalImageGen", code: status, userInfo: [NSLocalizedDescriptionKey:
-      "Server returned HTTP \(status)"])
+      "服务器返回错误（HTTP \(status)），稍后再点下载"])
   }
 
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
@@ -302,7 +340,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
                   completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
     guard let http = response as? HTTPURLResponse else {
       fail(NSError(domain: "LocalImageGen", code: 5, userInfo: [NSLocalizedDescriptionKey:
-        "Download finished without an HTTP response"]))
+        "下载没有收到服务器回应，检查网络后再试"]))
       completionHandler(.cancel)
       return
     }
@@ -313,7 +351,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
       // restart the partial file from zero and validate the length.
       if response.expectedContentLength > 0 && response.expectedContentLength != expectedBytes {
         fail(NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
-          "Server offered \(response.expectedContentLength) bytes, expected \(expectedBytes)"]),
+          "服务器给的文件大小不对（\(response.expectedContentLength)，应为 \(expectedBytes)），已清掉重下"]),
           deletePartial: true)
         completionHandler(.cancel)
         return
@@ -331,7 +369,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
       let total = halves.count == 2 ? Int64(halves[1]) : nil
       guard start == offset, total == nil || total == expectedBytes else {
         fail(NSError(domain: "LocalImageGen", code: 8, userInfo: [NSLocalizedDescriptionKey:
-          "Resume range mismatch (\(header)); partial download cleared, tap Download again"]),
+          "续传位置对不上，已清掉未完成的部分，再点一次下载"]),
           deletePartial: true)
         completionHandler(.cancel)
         return
@@ -378,7 +416,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate {
     }
     if offset > expectedBytes {
       fail(NSError(domain: "LocalImageGen", code: 6, userInfo: [NSLocalizedDescriptionKey:
-        "Downloaded more than the expected \(expectedBytes) bytes"]), deletePartial: true)
+        "下载的数据超过模型大小，已清掉重下"]), deletePartial: true)
       dataTask.cancel()
     }
   }
